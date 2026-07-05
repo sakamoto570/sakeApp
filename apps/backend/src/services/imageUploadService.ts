@@ -74,18 +74,18 @@ export class ImageUploadService {
 
   async createViewUrl(
     userId: string,
-    imageUrl: string,
+    imageKey: string,
   ): Promise<CreateImageViewUrlResponse> {
     const allowedPrefix = `users/${userId}/`;
 
-    if (!imageUrl.startsWith(allowedPrefix)) {
+    if (!imageKey.startsWith(allowedPrefix)) {
       throw new Error("Image key is not allowed");
     }
 
     return {
       viewUrl: await createPresignedGetUrl({
         bucketName: this.bucketName,
-        key: imageUrl,
+        key: imageKey,
       }),
     };
   }

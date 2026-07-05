@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { FlavorProfile, SakeDetailResponse, SakeSearchResult } from "@sake-app/shared";
-import { computed, ref } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { computed, onMounted, ref } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 
 import { createDrink } from "../api/drinkApi";
 import { createImageUploadUrl, uploadImageToS3 } from "../api/imageApi";
 import { getSakeDetail, searchSakes } from "../api/sakeApi";
+import EmptyState from "../components/common/EmptyState.vue";
+import ErrorMessage from "../components/common/ErrorMessage.vue";
+import LoadingState from "../components/common/LoadingState.vue";
 
 type FlavorKey = keyof FlavorProfile;
 type SelectionMode = "sakenowa" | "manual";
@@ -20,6 +23,7 @@ const flavorLabels: { key: FlavorKey; label: string }[] = [
 ];
 
 const router = useRouter();
+const route = useRoute();
 
 const searchQuery = ref("");
 const searchResults = ref<SakeSearchResult[]>([]);
@@ -32,6 +36,7 @@ const memo = ref("");
 const drankAt = ref(new Date().toISOString().slice(0, 10));
 const imageFile = ref<File | null>(null);
 const imagePreviewUrl = ref<string | null>(null);
+const hasSearched = ref(false);
 
 const isSearching = ref(false);
 const isLoadingDetail = ref(false);
@@ -75,10 +80,12 @@ async function submitSearch() {
   if (!q) {
     searchError.value = "銘柄名を入力してください。";
     searchResults.value = [];
+    hasSearched.value = false;
     return;
   }
 
   isSearching.value = true;
+  hasSearched.value = true;
   selectedDetail.value = null;
   searchResults.value = [];
 
@@ -86,8 +93,6 @@ async function submitSearch() {
     searchResults.value = await searchSakes(q);
 
     if (searchResults.value.length === 0) {
-      searchError.value =
-        "該当する銘柄が見つかりませんでした。手入力でも記録できます。";
       startManualEntry(q);
     }
   } catch (error) {
@@ -108,6 +113,24 @@ async function selectSake(result: SakeSearchResult) {
 
   try {
     selectedDetail.value = await getSakeDetail(result.sakeId);
+  } catch (error) {
+    console.error(error);
+    detailError.value = "日本酒の詳細取得に失敗しました。";
+  } finally {
+    isLoadingDetail.value = false;
+  }
+}
+
+async function selectSakeById(sakeId: string) {
+  selectionMode.value = "sakenowa";
+  detailError.value = null;
+  saveError.value = null;
+  selectedDetail.value = null;
+  isLoadingDetail.value = true;
+
+  try {
+    selectedDetail.value = await getSakeDetail(sakeId);
+    searchQuery.value = selectedDetail.value.name;
   } catch (error) {
     console.error(error);
     detailError.value = "日本酒の詳細取得に失敗しました。";
@@ -244,6 +267,14 @@ function radarPolygon(flavor?: FlavorProfile, fallbackValue = 1): string {
 function radarAxisEnd(index: number): string {
   return radarPoint(index, 1);
 }
+
+onMounted(() => {
+  const querySakeId = route.query.sakeId;
+
+  if (typeof querySakeId === "string" && querySakeId.trim().length > 0) {
+    void selectSakeById(querySakeId);
+  }
+});
 </script>
 
 <template>
@@ -270,7 +301,13 @@ function radarAxisEnd(index: number): string {
         </button>
       </form>
 
-      <p v-if="searchError" class="error-message">{{ searchError }}</p>
+      <LoadingState v-if="isSearching" message="銘柄を検索中..." />
+      <ErrorMessage v-if="searchError" :message="searchError" />
+      <EmptyState
+        v-if="!isSearching && hasSearched && !searchError && searchResults.length === 0"
+        title="該当する銘柄が見つかりません。"
+        message="手動で記録できます。銘柄名を確認しながら続けてください。"
+      />
 
       <div v-if="searchResults.length > 0" class="search-results">
         <button
@@ -310,10 +347,10 @@ function radarAxisEnd(index: number): string {
     <section class="panel">
       <div class="section-heading">
         <h2>選択中の日本酒</h2>
-        <p v-if="isLoadingDetail" class="status">詳細取得中...</p>
+        <LoadingState v-if="isLoadingDetail" message="詳細を取得中..." />
       </div>
 
-      <p v-if="detailError" class="error-message">{{ detailError }}</p>
+      <ErrorMessage v-if="detailError" :message="detailError" />
 
       <div v-if="selectedRecord" class="selected-card">
         <div class="record-summary">
@@ -385,9 +422,11 @@ function radarAxisEnd(index: number): string {
         </div>
       </div>
 
-      <p v-else-if="!isLoadingDetail" class="status">
-        検索結果から銘柄を選ぶか、手入力で記録してください。
-      </p>
+      <EmptyState
+        v-else-if="!isLoadingDetail"
+        title="記録するお酒を選んでください。"
+        message="検索結果から銘柄を選ぶか、手入力で記録できます。"
+      />
     </section>
 
     <form class="panel form-panel" @submit.prevent="submitDrink">
@@ -423,7 +462,8 @@ function radarAxisEnd(index: number): string {
         <input v-model="drankAt" type="date" required />
       </label>
 
-      <p v-if="saveError" class="error-message">{{ saveError }}</p>
+      <LoadingState v-if="isSaving" message="飲酒記録を保存中..." />
+      <ErrorMessage v-if="saveError" :message="saveError" />
 
       <div class="actions">
         <RouterLink class="secondary-button" to="/">戻る</RouterLink>

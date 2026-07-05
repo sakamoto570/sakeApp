@@ -1,6 +1,7 @@
 import type {
   CreateDrinkRequest,
   DrinkRecord,
+  UpdateDrinkRequest,
   UserDrinkItem,
 } from "@sake-app/shared";
 
@@ -33,5 +34,28 @@ export class DrinkService {
     await this.userActionRepository.putDrink(item);
 
     return item;
+  }
+
+  async deleteDrink(userId: string, actionKey: string): Promise<void> {
+    if (!actionKey.startsWith("DRINK#")) {
+      throw new Error("actionKey must start with DRINK#");
+    }
+
+    await this.userActionRepository.deleteDrink(userId, actionKey);
+  }
+
+  async updateDrink(
+    userId: string,
+    actionKey: string,
+    request: UpdateDrinkRequest,
+  ): Promise<DrinkRecord> {
+    if (!actionKey.startsWith("DRINK#")) {
+      throw new Error("actionKey must start with DRINK#");
+    }
+
+    return this.userActionRepository.updateDrink(userId, actionKey, {
+      ...request,
+      updatedAt: new Date().toISOString(),
+    });
   }
 }

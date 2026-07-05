@@ -15,6 +15,7 @@ const flavorAxes = [
 const imageSrc = ref(null);
 const isFavoriteUpdating = ref(false);
 const hasFlavor = computed(() => Boolean(props.item.flavor));
+const detailPath = computed(() => `/sakes/${encodeURIComponent(props.item.sakeId)}`);
 const cardClasses = computed(() => ({
     "has-image": Boolean(imageSrc.value),
     "has-flavor": hasFlavor.value,
@@ -92,6 +93,7 @@ const __VLS_ctx = {
 let __VLS_components;
 let __VLS_intrinsics;
 let __VLS_directives;
+/** @type {__VLS_StyleScopedClasses['sake-card']} */ ;
 /** @type {__VLS_StyleScopedClasses['label-image']} */ ;
 /** @type {__VLS_StyleScopedClasses['image-placeholder']} */ ;
 /** @type {__VLS_StyleScopedClasses['brewery']} */ ;
@@ -114,24 +116,29 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.article, __VLS_intrinsics.article)({
     ...{ class: (__VLS_ctx.cardClasses) },
 });
 /** @type {__VLS_StyleScopedClasses['sake-card']} */ ;
+let __VLS_0;
+/** @ts-ignore @type { | typeof __VLS_components.RouterLink} */
+RouterLink;
+// @ts-ignore
+const __VLS_1 = __VLS_asFunctionalComponent1(__VLS_0, new __VLS_0({
+    ...{ class: "card-link" },
+    to: (__VLS_ctx.detailPath),
+    'aria-label': (`${__VLS_ctx.item.sakeName} の詳細を見る`),
+}));
+const __VLS_2 = __VLS_1({
+    ...{ class: "card-link" },
+    to: (__VLS_ctx.detailPath),
+    'aria-label': (`${__VLS_ctx.item.sakeName} の詳細を見る`),
+}, ...__VLS_functionalComponentArgsRest(__VLS_1));
+/** @type {__VLS_StyleScopedClasses['card-link']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
     ...{ class: "top-row" },
 });
 /** @type {__VLS_StyleScopedClasses['top-row']} */ ;
-let __VLS_0;
-/** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
-RouterLink;
-// @ts-ignore
-const __VLS_1 = __VLS_asFunctionalComponent1(__VLS_0, new __VLS_0({
+__VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
     ...{ class: "image-link" },
-    to: (`/sakes/${__VLS_ctx.item.sakeId}`),
-}));
-const __VLS_2 = __VLS_1({
-    ...{ class: "image-link" },
-    to: (`/sakes/${__VLS_ctx.item.sakeId}`),
-}, ...__VLS_functionalComponentArgsRest(__VLS_1));
+});
 /** @type {__VLS_StyleScopedClasses['image-link']} */ ;
-const { default: __VLS_5 } = __VLS_3.slots;
 if (__VLS_ctx.imageSrc) {
     __VLS_asFunctionalElement1(__VLS_intrinsics.img)({
         ...{ class: "label-image" },
@@ -151,9 +158,6 @@ else {
     /** @type {__VLS_StyleScopedClasses['placeholder-icon']} */ ;
     __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
 }
-// @ts-ignore
-[cardClasses, item, item, imageSrc, imageSrc,];
-var __VLS_3;
 __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
     ...{ class: "summary" },
 });
@@ -162,25 +166,8 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
     ...{ class: "title-row" },
 });
 /** @type {__VLS_StyleScopedClasses['title-row']} */ ;
-let __VLS_6;
-/** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
-RouterLink;
-// @ts-ignore
-const __VLS_7 = __VLS_asFunctionalComponent1(__VLS_6, new __VLS_6({
-    ...{ class: "name-link" },
-    to: (`/sakes/${__VLS_ctx.item.sakeId}`),
-}));
-const __VLS_8 = __VLS_7({
-    ...{ class: "name-link" },
-    to: (`/sakes/${__VLS_ctx.item.sakeId}`),
-}, ...__VLS_functionalComponentArgsRest(__VLS_7));
-/** @type {__VLS_StyleScopedClasses['name-link']} */ ;
-const { default: __VLS_11 } = __VLS_9.slots;
 __VLS_asFunctionalElement1(__VLS_intrinsics.h2, __VLS_intrinsics.h2)({});
 (__VLS_ctx.item.sakeName);
-// @ts-ignore
-[item, item,];
-var __VLS_9;
 __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
     ...{ onClick: (__VLS_ctx.toggleFavorite) },
     type: "button",
@@ -259,7 +246,7 @@ if (__VLS_ctx.item.flavor) {
         });
         /** @type {__VLS_StyleScopedClasses['radar-axis']} */ ;
         // @ts-ignore
-        [item, item, item, item, item, item, item, item, item, item, item, toggleFavorite, isFavoriteUpdating, radarPolygon, radarPolygon, flavorAxes, radarAxisEnd, radarAxisEnd,];
+        [cardClasses, detailPath, item, item, item, item, item, item, item, item, item, item, item, item, item, item, imageSrc, imageSrc, toggleFavorite, isFavoriteUpdating, radarPolygon, radarPolygon, flavorAxes, radarAxisEnd, radarAxisEnd,];
     }
     __VLS_asFunctionalElement1(__VLS_intrinsics.polygon)({
         ...{ class: "radar-fill" },

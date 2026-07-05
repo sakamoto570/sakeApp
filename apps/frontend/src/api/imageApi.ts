@@ -16,11 +16,11 @@ export function createImageUploadUrl(
 }
 
 export function createImageViewUrl(
-  imageUrl: string,
+  imageKey: string,
 ): Promise<CreateImageViewUrlResponse> {
   return apiJson<CreateImageViewUrlResponse>("/images/view-url", {
     method: "POST",
-    body: { imageUrl },
+    body: { imageKey },
   });
 }
 

@@ -5,10 +5,10 @@ export function createImageUploadUrl(request) {
         body: request,
     });
 }
-export function createImageViewUrl(imageUrl) {
+export function createImageViewUrl(imageKey) {
     return apiJson("/images/view-url", {
         method: "POST",
-        body: { imageUrl },
+        body: { imageKey },
     });
 }
 export async function uploadImageToS3(params) {

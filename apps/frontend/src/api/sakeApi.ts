@@ -1,5 +1,6 @@
 import type {
   MySakeItem,
+  MySakeDetailResponse,
   SakeDetailResponse,
   SakeRecommendation,
   SakeSearchResult,
@@ -9,6 +10,14 @@ import { apiRequest } from "./client";
 
 export function getMySakes(): Promise<MySakeItem[]> {
   return apiRequest<MySakeItem[]>("/me/sakes");
+}
+
+export function getMySakeDetail(
+  sakeId: string,
+): Promise<MySakeDetailResponse> {
+  return apiRequest<MySakeDetailResponse>(
+    `/me/sakes/${encodeURIComponent(sakeId)}`,
+  );
 }
 
 export function searchSakes(q: string): Promise<SakeSearchResult[]> {

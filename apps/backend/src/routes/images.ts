@@ -21,13 +21,15 @@ function parseCreateViewUrlRequest(
     return { message: "Request body must be an object" };
   }
 
-  if (!isNonEmptyString(body.imageUrl)) {
-    return { message: "imageUrl is required" };
+  const imageKey = body.imageKey ?? body.imageUrl;
+
+  if (!isNonEmptyString(imageKey)) {
+    return { message: "imageKey is required" };
   }
 
   return {
     data: {
-      imageUrl: body.imageUrl,
+      imageKey,
     },
   };
 }
@@ -149,7 +151,7 @@ export const imageRoutes: FastifyPluginAsync = async (app) => {
     try {
       const viewUrl = await getImageUploadService().createViewUrl(
         userId,
-        parsed.data.imageUrl,
+        parsed.data.imageKey,
       );
 
       return reply.send(viewUrl);

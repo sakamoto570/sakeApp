@@ -1,8 +1,11 @@
-import { computed, ref } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { computed, onMounted, ref } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { createDrink } from "../api/drinkApi";
 import { createImageUploadUrl, uploadImageToS3 } from "../api/imageApi";
 import { getSakeDetail, searchSakes } from "../api/sakeApi";
+import EmptyState from "../components/common/EmptyState.vue";
+import ErrorMessage from "../components/common/ErrorMessage.vue";
+import LoadingState from "../components/common/LoadingState.vue";
 const flavorLabels = [
     { key: "fruity", label: "華やか" },
     { key: "mellow", label: "芳醇" },
@@ -12,6 +15,7 @@ const flavorLabels = [
     { key: "light", label: "軽快" },
 ];
 const router = useRouter();
+const route = useRoute();
 const searchQuery = ref("");
 const searchResults = ref([]);
 const selectedDetail = ref(null);
@@ -23,6 +27,7 @@ const memo = ref("");
 const drankAt = ref(new Date().toISOString().slice(0, 10));
 const imageFile = ref(null);
 const imagePreviewUrl = ref(null);
+const hasSearched = ref(false);
 const isSearching = ref(false);
 const isLoadingDetail = ref(false);
 const isSaving = ref(false);
@@ -56,16 +61,16 @@ async function submitSearch() {
     if (!q) {
         searchError.value = "銘柄名を入力してください。";
         searchResults.value = [];
+        hasSearched.value = false;
         return;
     }
     isSearching.value = true;
+    hasSearched.value = true;
     selectedDetail.value = null;
     searchResults.value = [];
     try {
         searchResults.value = await searchSakes(q);
         if (searchResults.value.length === 0) {
-            searchError.value =
-                "該当する銘柄が見つかりませんでした。手入力でも記録できます。";
             startManualEntry(q);
         }
     }
@@ -86,6 +91,24 @@ async function selectSake(result) {
     isLoadingDetail.value = true;
     try {
         selectedDetail.value = await getSakeDetail(result.sakeId);
+    }
+    catch (error) {
+        console.error(error);
+        detailError.value = "日本酒の詳細取得に失敗しました。";
+    }
+    finally {
+        isLoadingDetail.value = false;
+    }
+}
+async function selectSakeById(sakeId) {
+    selectionMode.value = "sakenowa";
+    detailError.value = null;
+    saveError.value = null;
+    selectedDetail.value = null;
+    isLoadingDetail.value = true;
+    try {
+        selectedDetail.value = await getSakeDetail(sakeId);
+        searchQuery.value = selectedDetail.value.name;
     }
     catch (error) {
         console.error(error);
@@ -199,6 +222,12 @@ function radarPolygon(flavor, fallbackValue = 1) {
 function radarAxisEnd(index) {
     return radarPoint(index, 1);
 }
+onMounted(() => {
+    const querySakeId = route.query.sakeId;
+    if (typeof querySakeId === "string" && querySakeId.trim().length > 0) {
+        void selectSakeById(querySakeId);
+    }
+});
 const __VLS_ctx = {
     ...{},
     ...{},
@@ -296,12 +325,37 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
     ...{ class: "manual-entry-button" },
 });
 /** @type {__VLS_StyleScopedClasses['manual-entry-button']} */ ;
+if (__VLS_ctx.isSearching) {
+    const __VLS_6 = LoadingState;
+    // @ts-ignore
+    const __VLS_7 = __VLS_asFunctionalComponent1(__VLS_6, new __VLS_6({
+        message: "銘柄を検索中...",
+    }));
+    const __VLS_8 = __VLS_7({
+        message: "銘柄を検索中...",
+    }, ...__VLS_functionalComponentArgsRest(__VLS_7));
+}
 if (__VLS_ctx.searchError) {
-    __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-        ...{ class: "error-message" },
-    });
-    /** @type {__VLS_StyleScopedClasses['error-message']} */ ;
-    (__VLS_ctx.searchError);
+    const __VLS_11 = ErrorMessage;
+    // @ts-ignore
+    const __VLS_12 = __VLS_asFunctionalComponent1(__VLS_11, new __VLS_11({
+        message: (__VLS_ctx.searchError),
+    }));
+    const __VLS_13 = __VLS_12({
+        message: (__VLS_ctx.searchError),
+    }, ...__VLS_functionalComponentArgsRest(__VLS_12));
+}
+if (!__VLS_ctx.isSearching && __VLS_ctx.hasSearched && !__VLS_ctx.searchError && __VLS_ctx.searchResults.length === 0) {
+    const __VLS_16 = EmptyState;
+    // @ts-ignore
+    const __VLS_17 = __VLS_asFunctionalComponent1(__VLS_16, new __VLS_16({
+        title: "該当する銘柄が見つかりません。",
+        message: "手動で記録できます。銘柄名を確認しながら続けてください。",
+    }));
+    const __VLS_18 = __VLS_17({
+        title: "該当する銘柄が見つかりません。",
+        message: "手動で記録できます。銘柄名を確認しながら続けてください。",
+    }, ...__VLS_functionalComponentArgsRest(__VLS_17));
 }
 if (__VLS_ctx.searchResults.length > 0) {
     __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
@@ -315,7 +369,7 @@ if (__VLS_ctx.searchResults.length > 0) {
                         return;
                     __VLS_ctx.selectSake(result);
                     // @ts-ignore
-                    [searchError, searchError, searchResults, searchResults, selectSake,];
+                    [isSearching, isSearching, searchError, searchError, searchError, hasSearched, searchResults, searchResults, searchResults, selectSake,];
                 } },
             key: (result.sakeId),
             type: "button",
@@ -384,17 +438,24 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
 /** @type {__VLS_StyleScopedClasses['section-heading']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.h2, __VLS_intrinsics.h2)({});
 if (__VLS_ctx.isLoadingDetail) {
-    __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-        ...{ class: "status" },
-    });
-    /** @type {__VLS_StyleScopedClasses['status']} */ ;
+    const __VLS_21 = LoadingState;
+    // @ts-ignore
+    const __VLS_22 = __VLS_asFunctionalComponent1(__VLS_21, new __VLS_21({
+        message: "詳細を取得中...",
+    }));
+    const __VLS_23 = __VLS_22({
+        message: "詳細を取得中...",
+    }, ...__VLS_functionalComponentArgsRest(__VLS_22));
 }
 if (__VLS_ctx.detailError) {
-    __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-        ...{ class: "error-message" },
-    });
-    /** @type {__VLS_StyleScopedClasses['error-message']} */ ;
-    (__VLS_ctx.detailError);
+    const __VLS_26 = ErrorMessage;
+    // @ts-ignore
+    const __VLS_27 = __VLS_asFunctionalComponent1(__VLS_26, new __VLS_26({
+        message: (__VLS_ctx.detailError),
+    }));
+    const __VLS_28 = __VLS_27({
+        message: (__VLS_ctx.detailError),
+    }, ...__VLS_functionalComponentArgsRest(__VLS_27));
 }
 if (__VLS_ctx.selectedRecord) {
     __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
@@ -606,10 +667,16 @@ if (__VLS_ctx.selectedRecord) {
     }
 }
 else if (!__VLS_ctx.isLoadingDetail) {
-    __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-        ...{ class: "status" },
-    });
-    /** @type {__VLS_StyleScopedClasses['status']} */ ;
+    const __VLS_31 = EmptyState;
+    // @ts-ignore
+    const __VLS_32 = __VLS_asFunctionalComponent1(__VLS_31, new __VLS_31({
+        title: "記録するお酒を選んでください。",
+        message: "検索結果から銘柄を選ぶか、手入力で記録できます。",
+    }));
+    const __VLS_33 = __VLS_32({
+        title: "記録するお酒を選んでください。",
+        message: "検索結果から銘柄を選ぶか、手入力で記録できます。",
+    }, ...__VLS_functionalComponentArgsRest(__VLS_32));
 }
 __VLS_asFunctionalElement1(__VLS_intrinsics.form, __VLS_intrinsics.form)({
     ...{ onSubmit: (__VLS_ctx.submitDrink) },
@@ -682,34 +749,47 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.input)({
     required: true,
 });
 (__VLS_ctx.drankAt);
+if (__VLS_ctx.isSaving) {
+    const __VLS_36 = LoadingState;
+    // @ts-ignore
+    const __VLS_37 = __VLS_asFunctionalComponent1(__VLS_36, new __VLS_36({
+        message: "飲酒記録を保存中...",
+    }));
+    const __VLS_38 = __VLS_37({
+        message: "飲酒記録を保存中...",
+    }, ...__VLS_functionalComponentArgsRest(__VLS_37));
+}
 if (__VLS_ctx.saveError) {
-    __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-        ...{ class: "error-message" },
-    });
-    /** @type {__VLS_StyleScopedClasses['error-message']} */ ;
-    (__VLS_ctx.saveError);
+    const __VLS_41 = ErrorMessage;
+    // @ts-ignore
+    const __VLS_42 = __VLS_asFunctionalComponent1(__VLS_41, new __VLS_41({
+        message: (__VLS_ctx.saveError),
+    }));
+    const __VLS_43 = __VLS_42({
+        message: (__VLS_ctx.saveError),
+    }, ...__VLS_functionalComponentArgsRest(__VLS_42));
 }
 __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
     ...{ class: "actions" },
 });
 /** @type {__VLS_StyleScopedClasses['actions']} */ ;
-let __VLS_6;
+let __VLS_46;
 /** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
 RouterLink;
 // @ts-ignore
-const __VLS_7 = __VLS_asFunctionalComponent1(__VLS_6, new __VLS_6({
+const __VLS_47 = __VLS_asFunctionalComponent1(__VLS_46, new __VLS_46({
     ...{ class: "secondary-button" },
     to: "/",
 }));
-const __VLS_8 = __VLS_7({
+const __VLS_48 = __VLS_47({
     ...{ class: "secondary-button" },
     to: "/",
-}, ...__VLS_functionalComponentArgsRest(__VLS_7));
+}, ...__VLS_functionalComponentArgsRest(__VLS_47));
 /** @type {__VLS_StyleScopedClasses['secondary-button']} */ ;
-const { default: __VLS_11 } = __VLS_9.slots;
+const { default: __VLS_51 } = __VLS_49.slots;
 // @ts-ignore
-[isLoadingDetail, drankAt, rating, memo, submitDrink, handleImageChange, imageFile, clearImage, saveError, saveError,];
-var __VLS_9;
+[isLoadingDetail, drankAt, rating, memo, submitDrink, handleImageChange, imageFile, clearImage, isSaving, saveError, saveError,];
+var __VLS_49;
 __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
     ...{ class: "primary-button" },
     type: "submit",

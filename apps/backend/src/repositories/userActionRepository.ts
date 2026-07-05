@@ -1,4 +1,7 @@
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
+  ConditionalCheckFailedException,
+  DynamoDBClient,
+} from "@aws-sdk/client-dynamodb";
 import {
   DeleteCommand,
   DynamoDBDocumentClient,
@@ -8,9 +11,30 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import type { UserDrinkItem, UserFavoriteItem } from "@sake-app/shared";
 
+export class UserActionNotFoundError extends Error {
+  constructor() {
+    super("User action was not found");
+    this.name = "UserActionNotFoundError";
+  }
+}
+
+export type UpdateDrinkItemInput = {
+  rating?: number;
+  memo?: string;
+  drankAt?: string;
+  imageUrl?: string;
+  updatedAt: string;
+};
+
 export interface UserActionRepository {
   putDrink(item: UserDrinkItem): Promise<void>;
+  updateDrink(
+    userId: string,
+    actionKey: string,
+    input: UpdateDrinkItemInput,
+  ): Promise<UserDrinkItem>;
   putFavorite(item: UserFavoriteItem): Promise<UserFavoriteItem>;
+  deleteDrink(userId: string, actionKey: string): Promise<void>;
   deleteFavorite(userId: string, sakeId: string): Promise<void>;
   findDrinksByUserId(userId: string): Promise<UserDrinkItem[]>;
   findFavoritesByUserId(userId: string): Promise<UserFavoriteItem[]>;
@@ -31,6 +55,63 @@ export class DynamoDbUserActionRepository implements UserActionRepository {
           "attribute_not_exists(userId) AND attribute_not_exists(actionKey)",
       }),
     );
+  }
+
+  async updateDrink(
+    userId: string,
+    actionKey: string,
+    input: UpdateDrinkItemInput,
+  ): Promise<UserDrinkItem> {
+    const setExpressions = ["updatedAt = :updatedAt"];
+    const expressionAttributeValues: Record<string, unknown> = {
+      ":drinkActionType": "DRINK",
+      ":updatedAt": input.updatedAt,
+    };
+
+    if (input.rating !== undefined) {
+      setExpressions.push("rating = :rating");
+      expressionAttributeValues[":rating"] = input.rating;
+    }
+
+    if (input.memo !== undefined) {
+      setExpressions.push("memo = :memo");
+      expressionAttributeValues[":memo"] = input.memo;
+    }
+
+    if (input.drankAt !== undefined) {
+      setExpressions.push("drankAt = :drankAt");
+      expressionAttributeValues[":drankAt"] = input.drankAt;
+    }
+
+    if (input.imageUrl !== undefined) {
+      setExpressions.push("imageUrl = :imageUrl");
+      expressionAttributeValues[":imageUrl"] = input.imageUrl;
+    }
+
+    try {
+      const result = await this.client.send(
+        new UpdateCommand({
+          TableName: this.tableName,
+          Key: {
+            userId,
+            actionKey,
+          },
+          UpdateExpression: `SET ${setExpressions.join(", ")}`,
+          ConditionExpression:
+            "attribute_exists(userId) AND attribute_exists(actionKey) AND actionType = :drinkActionType",
+          ExpressionAttributeValues: expressionAttributeValues,
+          ReturnValues: "ALL_NEW",
+        }),
+      );
+
+      return result.Attributes as UserDrinkItem;
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) {
+        throw new UserActionNotFoundError();
+      }
+
+      throw error;
+    }
   }
 
   async putFavorite(item: UserFavoriteItem): Promise<UserFavoriteItem> {
@@ -101,6 +182,18 @@ export class DynamoDbUserActionRepository implements UserActionRepository {
         Key: {
           userId,
           actionKey: `FAVORITE#${sakeId}`,
+        },
+      }),
+    );
+  }
+
+  async deleteDrink(userId: string, actionKey: string): Promise<void> {
+    await this.client.send(
+      new DeleteCommand({
+        TableName: this.tableName,
+        Key: {
+          userId,
+          actionKey,
         },
       }),
     );

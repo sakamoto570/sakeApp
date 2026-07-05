@@ -125,6 +125,7 @@ export class ApiStack extends Stack {
         allowMethods: [
           CorsHttpMethod.GET,
           CorsHttpMethod.POST,
+          CorsHttpMethod.PUT,
           CorsHttpMethod.DELETE,
           CorsHttpMethod.OPTIONS,
         ],
@@ -144,6 +145,26 @@ export class ApiStack extends Stack {
       methods: [HttpMethod.POST],
       integration: new HttpLambdaIntegration(
         "CreateDrinkIntegration",
+        backendFunction,
+      ),
+      authorizer: this.cognitoJwtAuthorizer,
+    });
+
+    this.httpApi.addRoutes({
+      path: "/drinks/{actionKey}",
+      methods: [HttpMethod.PUT],
+      integration: new HttpLambdaIntegration(
+        "UpdateDrinkIntegration",
+        backendFunction,
+      ),
+      authorizer: this.cognitoJwtAuthorizer,
+    });
+
+    this.httpApi.addRoutes({
+      path: "/drinks/{actionKey}",
+      methods: [HttpMethod.DELETE],
+      integration: new HttpLambdaIntegration(
+        "DeleteDrinkIntegration",
         backendFunction,
       ),
       authorizer: this.cognitoJwtAuthorizer,
@@ -204,6 +225,16 @@ export class ApiStack extends Stack {
       methods: [HttpMethod.GET],
       integration: new HttpLambdaIntegration(
         "ListDrunkSakesIntegration",
+        backendFunction,
+      ),
+      authorizer: this.cognitoJwtAuthorizer,
+    });
+
+    this.httpApi.addRoutes({
+      path: "/me/sakes/{sakeId}",
+      methods: [HttpMethod.GET],
+      integration: new HttpLambdaIntegration(
+        "GetDrunkSakeDetailIntegration",
         backendFunction,
       ),
       authorizer: this.cognitoJwtAuthorizer,

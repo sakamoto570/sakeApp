@@ -29,6 +29,9 @@ const imageSrc = ref<string | null>(null);
 const isFavoriteUpdating = ref(false);
 
 const hasFlavor = computed(() => Boolean(props.item.flavor));
+const detailPath = computed(
+  () => `/sakes/${encodeURIComponent(props.item.sakeId)}`,
+);
 const cardClasses = computed(() => ({
   "has-image": Boolean(imageSrc.value),
   "has-flavor": hasFlavor.value,
@@ -116,8 +119,13 @@ function radarAxisEnd(index: number): string {
 
 <template>
   <article class="sake-card" :class="cardClasses">
+    <RouterLink
+      class="card-link"
+      :to="detailPath"
+      :aria-label="`${item.sakeName} の詳細を見る`"
+    />
     <div class="top-row">
-      <RouterLink class="image-link" :to="`/sakes/${item.sakeId}`">
+      <div class="image-link">
         <img
           v-if="imageSrc"
           class="label-image"
@@ -128,13 +136,11 @@ function radarAxisEnd(index: number): string {
           <span class="placeholder-icon">酒</span>
           <span>画像なし</span>
         </div>
-      </RouterLink>
+      </div>
 
       <div class="summary">
         <div class="title-row">
-          <RouterLink class="name-link" :to="`/sakes/${item.sakeId}`">
-            <h2>{{ item.sakeName }}</h2>
-          </RouterLink>
+          <h2>{{ item.sakeName }}</h2>
           <button
             type="button"
             class="favorite-button"
@@ -210,6 +216,22 @@ function radarAxisEnd(index: number): string {
   gap: 16px;
   min-width: 0;
   padding: 16px;
+  position: relative;
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.sake-card:hover {
+  box-shadow: 0 14px 30px rgb(29 49 34 / 12%);
+  transform: translateY(-2px);
+}
+
+.card-link {
+  border-radius: 18px;
+  inset: 0;
+  position: absolute;
+  z-index: 1;
 }
 
 .top-row {
@@ -330,6 +352,8 @@ p {
   font-weight: 800;
   line-height: 1;
   padding: 0;
+  position: relative;
+  z-index: 2;
 }
 
 .favorite-button:disabled {

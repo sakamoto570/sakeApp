@@ -37,6 +37,13 @@ export type CreateDrinkRequest = {
   drankAt: string;
 };
 
+export type UpdateDrinkRequest = {
+  rating?: number;
+  memo?: string;
+  drankAt?: string;
+  imageUrl?: string;
+};
+
 export type MySakeItem = {
   sakeId: string;
   sakeName: string;
@@ -47,6 +54,29 @@ export type MySakeItem = {
   memo?: string;
   isFavorite: boolean;
   lastDrankAt: string;
+};
+
+export type MySakeDetailRecord = {
+  actionKey: string;
+  rating?: number;
+  memo?: string;
+  drankAt: string;
+  imageUrl?: string;
+  createdAt: string;
+};
+
+export type MySakeDetailResponse = {
+  sakeId: string;
+  sakeName: string;
+  breweryName?: string;
+  flavor?: FlavorProfile;
+  isFavorite: boolean;
+  drinkCount: number;
+  latestRating?: number;
+  latestMemo?: string;
+  latestImageUrl?: string;
+  lastDrankAt?: string;
+  records: MySakeDetailRecord[];
 };
 
 export type CreateImageUploadUrlRequest = {
@@ -60,7 +90,7 @@ export type CreateImageUploadUrlResponse = {
 };
 
 export type CreateImageViewUrlRequest = {
-  imageUrl: string;
+  imageKey: string;
 };
 
 export type CreateImageViewUrlResponse = {

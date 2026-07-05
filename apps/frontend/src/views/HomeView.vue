@@ -9,6 +9,9 @@ import type {
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 
+import EmptyState from "../components/common/EmptyState.vue";
+import ErrorMessage from "../components/common/ErrorMessage.vue";
+import LoadingState from "../components/common/LoadingState.vue";
 import SakeCard from "../components/sake/SakeCard.vue";
 import {
   getMySakes,
@@ -18,6 +21,11 @@ import {
 } from "../api/sakeApi";
 
 type HomeMode = "record" | "search";
+type MySakeSortOption =
+  | "lastDrankAtDesc"
+  | "lastDrankAtAsc"
+  | "ratingDesc"
+  | "sakeNameAsc";
 
 type DemoMySakeItem = MySakeItem;
 
@@ -116,6 +124,11 @@ const recommendationNames = ["伯楽星", "鳳凰美田"];
 
 const mode = ref<HomeMode>("record");
 const mySakes = ref<MySakeItem[]>([]);
+const mySakeSearchQuery = ref("");
+const mySakeSortOption = ref<MySakeSortOption>("lastDrankAtDesc");
+const filterFavoritesOnly = ref(false);
+const filterWithImageOnly = ref(false);
+const filterWithFlavorOnly = ref(false);
 const searchQuery = ref("");
 const searchResults = ref<SakeSearchResult[]>([]);
 const selectedSake = ref<SakeDetailResponse | null>(null);
@@ -125,6 +138,55 @@ const isSearching = ref(false);
 const isLoadingRecommendations = ref(false);
 const noticeMessage = ref<string | null>(null);
 const searchNoticeMessage = ref<string | null>(null);
+
+const filteredMySakes = computed(() => {
+  const keyword = mySakeSearchQuery.value.trim().toLowerCase();
+
+  const filtered = mySakes.value.filter((sake) => {
+      if (keyword) {
+        const searchableText = [
+          sake.sakeName,
+          sake.breweryName,
+          sake.memo,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+
+        if (!searchableText.includes(keyword)) {
+          return false;
+        }
+      }
+
+      if (filterFavoritesOnly.value && !sake.isFavorite) {
+        return false;
+      }
+
+      if (filterWithImageOnly.value && !sake.imageUrl) {
+        return false;
+      }
+
+      if (filterWithFlavorOnly.value && !sake.flavor) {
+        return false;
+      }
+
+      return true;
+    });
+
+  return [...filtered].sort((a, b) => {
+    switch (mySakeSortOption.value) {
+      case "lastDrankAtAsc":
+        return a.lastDrankAt.localeCompare(b.lastDrankAt);
+      case "ratingDesc":
+        return (b.rating ?? 0) - (a.rating ?? 0);
+      case "sakeNameAsc":
+        return a.sakeName.localeCompare(b.sakeName, "ja");
+      case "lastDrankAtDesc":
+      default:
+        return b.lastDrankAt.localeCompare(a.lastDrankAt);
+    }
+  });
+});
 
 const recommendationCards = computed<MySakeItem[]>(() =>
   recommendations.value.map((recommendation, index) => ({
@@ -245,15 +307,66 @@ onMounted(() => {
         </button>
       </div>
 
-      <p v-if="isLoadingMySakes" class="status">読み込み中...</p>
-      <p v-if="noticeMessage" class="notice">{{ noticeMessage }}</p>
-      <p v-if="!isLoadingMySakes && mySakes.length === 0" class="status">
-        まだ飲酒記録がありません。
-      </p>
+      <div v-if="mySakes.length > 0" class="list-controls">
+        <label class="search-control">
+          <span>検索</span>
+          <input
+            v-model="mySakeSearchQuery"
+            type="search"
+            placeholder="銘柄名・酒蔵名・メモ"
+          />
+        </label>
 
-      <div v-if="mySakes.length > 0" class="card-grid">
+        <label class="sort-control">
+          <span>並び替え</span>
+          <select v-model="mySakeSortOption">
+            <option value="lastDrankAtDesc">最終飲酒日が新しい順</option>
+            <option value="lastDrankAtAsc">最終飲酒日が古い順</option>
+            <option value="ratingDesc">評価が高い順</option>
+            <option value="sakeNameAsc">銘柄名順</option>
+          </select>
+        </label>
+
+        <div class="filter-controls" aria-label="絞り込み">
+          <label>
+            <input v-model="filterFavoritesOnly" type="checkbox" />
+            <span>お気に入りのみ</span>
+          </label>
+          <label>
+            <input v-model="filterWithImageOnly" type="checkbox" />
+            <span>画像ありのみ</span>
+          </label>
+          <label>
+            <input v-model="filterWithFlavorOnly" type="checkbox" />
+            <span>フレーバーありのみ</span>
+          </label>
+        </div>
+      </div>
+
+      <LoadingState v-if="isLoadingMySakes" message="今まで飲んだお酒を読み込み中..." />
+      <ErrorMessage
+        v-if="noticeMessage"
+        :message="noticeMessage"
+        retryable
+        @retry="loadMySakes"
+      />
+      <EmptyState
+        v-if="!isLoadingMySakes && mySakes.length === 0"
+        title="まだ飲んだお酒がありません。"
+        message="最初の一杯を記録してみましょう。"
+        action-label="新規記録"
+        action-to="/drinks/new"
+      />
+
+      <EmptyState
+        v-if="!isLoadingMySakes && mySakes.length > 0 && filteredMySakes.length === 0"
+        title="条件に一致するお酒がありません。"
+        message="検索キーワードやフィルタを変えてみてください。"
+      />
+
+      <div v-if="filteredMySakes.length > 0" class="card-grid">
         <SakeCard
-          v-for="sake in mySakes"
+          v-for="sake in filteredMySakes"
           :key="sake.sakeId"
           :item="sake"
           @favorite-changed="loadMySakes"
@@ -281,9 +394,7 @@ onMounted(() => {
         </form>
       </div>
 
-      <p v-if="searchNoticeMessage" class="notice">
-        {{ searchNoticeMessage }}
-      </p>
+      <ErrorMessage v-if="searchNoticeMessage" :message="searchNoticeMessage" />
 
       <div v-if="searchResults.length > 0" class="result-strip">
         <button
@@ -298,7 +409,7 @@ onMounted(() => {
         </button>
       </div>
 
-      <p v-else-if="isSearching" class="status">検索中...</p>
+      <LoadingState v-else-if="isSearching" message="銘柄を検索中..." />
 
       <section v-if="selectedSake" class="recommendation-block">
         <div>
@@ -308,9 +419,10 @@ onMounted(() => {
           </p>
         </div>
 
-        <p v-if="isLoadingRecommendations" class="status">
-          レコメンド取得中...
-        </p>
+        <LoadingState
+          v-if="isLoadingRecommendations"
+          message="近い風味の日本酒を読み込み中..."
+        />
 
         <div v-else class="card-grid">
           <SakeCard
@@ -415,6 +527,66 @@ h2 {
   opacity: 0.5;
 }
 
+.list-controls {
+  align-items: end;
+  background: #f7faf5;
+  border: 1px solid #dbe4d8;
+  border-radius: 16px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(200px, 0.8fr) minmax(260px, 1fr);
+  padding: 16px;
+  width: 100%;
+}
+
+.search-control,
+.sort-control {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.search-control span,
+.sort-control span {
+  color: #4f5f52;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.search-control input,
+.sort-control select {
+  background: #fff;
+  border: 1px solid #cbd9c7;
+  border-radius: 12px;
+  color: #1b241d;
+  font: inherit;
+  min-height: 42px;
+  min-width: 0;
+  padding: 0 12px;
+  width: 100%;
+}
+
+.filter-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-width: 0;
+}
+
+.filter-controls label {
+  align-items: center;
+  color: #385140;
+  display: inline-flex;
+  gap: 6px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.filter-controls input {
+  accent-color: #2d6a46;
+}
+
 .card-grid,
 .result-strip {
   display: grid;
@@ -515,6 +687,10 @@ h2 {
   .mode-button {
     min-width: 0;
     width: 50%;
+  }
+
+  .list-controls {
+    grid-template-columns: 1fr;
   }
 
   .card-grid,

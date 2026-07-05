@@ -2,6 +2,8 @@
 import { ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 
+import ErrorMessage from "../components/common/ErrorMessage.vue";
+import LoadingState from "../components/common/LoadingState.vue";
 import { useAuthStore } from "../stores/auth";
 
 const authStore = useAuthStore();
@@ -54,9 +56,8 @@ async function submitLogin() {
         />
       </label>
 
-      <p v-if="authStore.error" class="error-message">
-        {{ authStore.error }}
-      </p>
+      <LoadingState v-if="authStore.loading" message="ログイン中..." />
+      <ErrorMessage v-if="authStore.error" :message="authStore.error" />
 
       <button class="primary-button" type="submit" :disabled="authStore.loading">
         {{ authStore.loading ? "ログイン中..." : "ログイン" }}

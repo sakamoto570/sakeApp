@@ -6,6 +6,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const UPLOAD_URL_EXPIRES_IN_SECONDS = 300;
+const VIEW_URL_EXPIRES_IN_SECONDS = 600;
 
 let defaultClient: S3Client | undefined;
 
@@ -26,7 +27,7 @@ export async function createPresignedPutUrl(params: {
   });
 
   return getSignedUrl(getS3Client(), command, {
-    expiresIn: UPLOAD_URL_EXPIRES_IN_SECONDS,
+    expiresIn: VIEW_URL_EXPIRES_IN_SECONDS,
   });
 }
 

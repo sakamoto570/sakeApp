@@ -1,5 +1,8 @@
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
+import EmptyState from "../components/common/EmptyState.vue";
+import ErrorMessage from "../components/common/ErrorMessage.vue";
+import LoadingState from "../components/common/LoadingState.vue";
 import SakeCard from "../components/sake/SakeCard.vue";
 import { getMySakes, getRecommendations, getSakeDetail, searchSakes, } from "../api/sakeApi";
 const demoMySakes = [
@@ -91,6 +94,11 @@ const demoRecommendations = [
 const recommendationNames = ["伯楽星", "鳳凰美田"];
 const mode = ref("record");
 const mySakes = ref([]);
+const mySakeSearchQuery = ref("");
+const mySakeSortOption = ref("lastDrankAtDesc");
+const filterFavoritesOnly = ref(false);
+const filterWithImageOnly = ref(false);
+const filterWithFlavorOnly = ref(false);
 const searchQuery = ref("");
 const searchResults = ref([]);
 const selectedSake = ref(null);
@@ -100,6 +108,47 @@ const isSearching = ref(false);
 const isLoadingRecommendations = ref(false);
 const noticeMessage = ref(null);
 const searchNoticeMessage = ref(null);
+const filteredMySakes = computed(() => {
+    const keyword = mySakeSearchQuery.value.trim().toLowerCase();
+    const filtered = mySakes.value.filter((sake) => {
+        if (keyword) {
+            const searchableText = [
+                sake.sakeName,
+                sake.breweryName,
+                sake.memo,
+            ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+            if (!searchableText.includes(keyword)) {
+                return false;
+            }
+        }
+        if (filterFavoritesOnly.value && !sake.isFavorite) {
+            return false;
+        }
+        if (filterWithImageOnly.value && !sake.imageUrl) {
+            return false;
+        }
+        if (filterWithFlavorOnly.value && !sake.flavor) {
+            return false;
+        }
+        return true;
+    });
+    return [...filtered].sort((a, b) => {
+        switch (mySakeSortOption.value) {
+            case "lastDrankAtAsc":
+                return a.lastDrankAt.localeCompare(b.lastDrankAt);
+            case "ratingDesc":
+                return (b.rating ?? 0) - (a.rating ?? 0);
+            case "sakeNameAsc":
+                return a.sakeName.localeCompare(b.sakeName, "ja");
+            case "lastDrankAtDesc":
+            default:
+                return b.lastDrankAt.localeCompare(a.lastDrankAt);
+        }
+    });
+});
 const recommendationCards = computed(() => recommendations.value.map((recommendation, index) => ({
     sakeId: recommendation.sakeId,
     sakeName: recommendationNames[index] ?? `sake #${recommendation.sakeId}`,
@@ -187,6 +236,12 @@ let __VLS_directives;
 /** @type {__VLS_StyleScopedClasses['mode-button']} */ ;
 /** @type {__VLS_StyleScopedClasses['text-button']} */ ;
 /** @type {__VLS_StyleScopedClasses['text-button']} */ ;
+/** @type {__VLS_StyleScopedClasses['search-control']} */ ;
+/** @type {__VLS_StyleScopedClasses['sort-control']} */ ;
+/** @type {__VLS_StyleScopedClasses['search-control']} */ ;
+/** @type {__VLS_StyleScopedClasses['sort-control']} */ ;
+/** @type {__VLS_StyleScopedClasses['filter-controls']} */ ;
+/** @type {__VLS_StyleScopedClasses['filter-controls']} */ ;
 /** @type {__VLS_StyleScopedClasses['search-form']} */ ;
 /** @type {__VLS_StyleScopedClasses['search-form']} */ ;
 /** @type {__VLS_StyleScopedClasses['search-form']} */ ;
@@ -195,6 +250,7 @@ let __VLS_directives;
 /** @type {__VLS_StyleScopedClasses['home']} */ ;
 /** @type {__VLS_StyleScopedClasses['mode-switch']} */ ;
 /** @type {__VLS_StyleScopedClasses['mode-button']} */ ;
+/** @type {__VLS_StyleScopedClasses['list-controls']} */ ;
 /** @type {__VLS_StyleScopedClasses['card-grid']} */ ;
 /** @type {__VLS_StyleScopedClasses['result-strip']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.section, __VLS_intrinsics.section)({
@@ -247,71 +303,170 @@ if (__VLS_ctx.mode === 'record') {
         disabled: (__VLS_ctx.isLoadingMySakes),
     });
     /** @type {__VLS_StyleScopedClasses['text-button']} */ ;
-    if (__VLS_ctx.isLoadingMySakes) {
-        __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-            ...{ class: "status" },
+    if (__VLS_ctx.mySakes.length > 0) {
+        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
+            ...{ class: "list-controls" },
         });
-        /** @type {__VLS_StyleScopedClasses['status']} */ ;
+        /** @type {__VLS_StyleScopedClasses['list-controls']} */ ;
+        __VLS_asFunctionalElement1(__VLS_intrinsics.label, __VLS_intrinsics.label)({
+            ...{ class: "search-control" },
+        });
+        /** @type {__VLS_StyleScopedClasses['search-control']} */ ;
+        __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.input)({
+            type: "search",
+            placeholder: "銘柄名・酒蔵名・メモ",
+        });
+        (__VLS_ctx.mySakeSearchQuery);
+        __VLS_asFunctionalElement1(__VLS_intrinsics.label, __VLS_intrinsics.label)({
+            ...{ class: "sort-control" },
+        });
+        /** @type {__VLS_StyleScopedClasses['sort-control']} */ ;
+        __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.select, __VLS_intrinsics.select)({
+            value: (__VLS_ctx.mySakeSortOption),
+        });
+        __VLS_asFunctionalElement1(__VLS_intrinsics.option, __VLS_intrinsics.option)({
+            value: "lastDrankAtDesc",
+        });
+        __VLS_asFunctionalElement1(__VLS_intrinsics.option, __VLS_intrinsics.option)({
+            value: "lastDrankAtAsc",
+        });
+        __VLS_asFunctionalElement1(__VLS_intrinsics.option, __VLS_intrinsics.option)({
+            value: "ratingDesc",
+        });
+        __VLS_asFunctionalElement1(__VLS_intrinsics.option, __VLS_intrinsics.option)({
+            value: "sakeNameAsc",
+        });
+        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
+            ...{ class: "filter-controls" },
+            'aria-label': "絞り込み",
+        });
+        /** @type {__VLS_StyleScopedClasses['filter-controls']} */ ;
+        __VLS_asFunctionalElement1(__VLS_intrinsics.label, __VLS_intrinsics.label)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.input)({
+            type: "checkbox",
+        });
+        (__VLS_ctx.filterFavoritesOnly);
+        __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.label, __VLS_intrinsics.label)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.input)({
+            type: "checkbox",
+        });
+        (__VLS_ctx.filterWithImageOnly);
+        __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.label, __VLS_intrinsics.label)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.input)({
+            type: "checkbox",
+        });
+        (__VLS_ctx.filterWithFlavorOnly);
+        __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
+    }
+    if (__VLS_ctx.isLoadingMySakes) {
+        const __VLS_0 = LoadingState;
+        // @ts-ignore
+        const __VLS_1 = __VLS_asFunctionalComponent1(__VLS_0, new __VLS_0({
+            message: "今まで飲んだお酒を読み込み中...",
+        }));
+        const __VLS_2 = __VLS_1({
+            message: "今まで飲んだお酒を読み込み中...",
+        }, ...__VLS_functionalComponentArgsRest(__VLS_1));
     }
     if (__VLS_ctx.noticeMessage) {
-        __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-            ...{ class: "notice" },
-        });
-        /** @type {__VLS_StyleScopedClasses['notice']} */ ;
-        (__VLS_ctx.noticeMessage);
+        const __VLS_5 = ErrorMessage;
+        // @ts-ignore
+        const __VLS_6 = __VLS_asFunctionalComponent1(__VLS_5, new __VLS_5({
+            ...{ 'onRetry': {} },
+            message: (__VLS_ctx.noticeMessage),
+            retryable: true,
+        }));
+        const __VLS_7 = __VLS_6({
+            ...{ 'onRetry': {} },
+            message: (__VLS_ctx.noticeMessage),
+            retryable: true,
+        }, ...__VLS_functionalComponentArgsRest(__VLS_6));
+        let __VLS_10;
+        const __VLS_11 = {
+            /** @type {typeof __VLS_10.retry} */
+            onRetry: (__VLS_ctx.loadMySakes),
+        };
+        var __VLS_8;
+        var __VLS_9;
     }
     if (!__VLS_ctx.isLoadingMySakes && __VLS_ctx.mySakes.length === 0) {
-        __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-            ...{ class: "status" },
-        });
-        /** @type {__VLS_StyleScopedClasses['status']} */ ;
+        const __VLS_12 = EmptyState;
+        // @ts-ignore
+        const __VLS_13 = __VLS_asFunctionalComponent1(__VLS_12, new __VLS_12({
+            title: "まだ飲んだお酒がありません。",
+            message: "最初の一杯を記録してみましょう。",
+            actionLabel: "新規記録",
+            actionTo: "/drinks/new",
+        }));
+        const __VLS_14 = __VLS_13({
+            title: "まだ飲んだお酒がありません。",
+            message: "最初の一杯を記録してみましょう。",
+            actionLabel: "新規記録",
+            actionTo: "/drinks/new",
+        }, ...__VLS_functionalComponentArgsRest(__VLS_13));
     }
-    if (__VLS_ctx.mySakes.length > 0) {
+    if (!__VLS_ctx.isLoadingMySakes && __VLS_ctx.mySakes.length > 0 && __VLS_ctx.filteredMySakes.length === 0) {
+        const __VLS_17 = EmptyState;
+        // @ts-ignore
+        const __VLS_18 = __VLS_asFunctionalComponent1(__VLS_17, new __VLS_17({
+            title: "条件に一致するお酒がありません。",
+            message: "検索キーワードやフィルタを変えてみてください。",
+        }));
+        const __VLS_19 = __VLS_18({
+            title: "条件に一致するお酒がありません。",
+            message: "検索キーワードやフィルタを変えてみてください。",
+        }, ...__VLS_functionalComponentArgsRest(__VLS_18));
+    }
+    if (__VLS_ctx.filteredMySakes.length > 0) {
         __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
             ...{ class: "card-grid" },
         });
         /** @type {__VLS_StyleScopedClasses['card-grid']} */ ;
-        for (const [sake] of __VLS_vFor((__VLS_ctx.mySakes))) {
-            const __VLS_0 = SakeCard;
+        for (const [sake] of __VLS_vFor((__VLS_ctx.filteredMySakes))) {
+            const __VLS_22 = SakeCard;
             // @ts-ignore
-            const __VLS_1 = __VLS_asFunctionalComponent1(__VLS_0, new __VLS_0({
+            const __VLS_23 = __VLS_asFunctionalComponent1(__VLS_22, new __VLS_22({
                 ...{ 'onFavoriteChanged': {} },
                 key: (sake.sakeId),
                 item: (sake),
             }));
-            const __VLS_2 = __VLS_1({
+            const __VLS_24 = __VLS_23({
                 ...{ 'onFavoriteChanged': {} },
                 key: (sake.sakeId),
                 item: (sake),
-            }, ...__VLS_functionalComponentArgsRest(__VLS_1));
-            let __VLS_5;
-            const __VLS_6 = {
-                /** @type {typeof __VLS_5.favoriteChanged} */
+            }, ...__VLS_functionalComponentArgsRest(__VLS_23));
+            let __VLS_27;
+            const __VLS_28 = {
+                /** @type {typeof __VLS_27.favoriteChanged} */
                 onFavoriteChanged: (__VLS_ctx.loadMySakes),
             };
-            var __VLS_3;
-            var __VLS_4;
+            var __VLS_25;
+            var __VLS_26;
             // @ts-ignore
-            [mode, mode, loadMySakes, loadMySakes, isLoadingMySakes, isLoadingMySakes, isLoadingMySakes, noticeMessage, noticeMessage, mySakes, mySakes, mySakes,];
+            [mode, mode, loadMySakes, loadMySakes, loadMySakes, isLoadingMySakes, isLoadingMySakes, isLoadingMySakes, isLoadingMySakes, mySakes, mySakes, mySakes, mySakeSearchQuery, mySakeSortOption, filterFavoritesOnly, filterWithImageOnly, filterWithFlavorOnly, noticeMessage, noticeMessage, filteredMySakes, filteredMySakes, filteredMySakes,];
         }
     }
-    let __VLS_7;
+    let __VLS_29;
     /** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
     RouterLink;
     // @ts-ignore
-    const __VLS_8 = __VLS_asFunctionalComponent1(__VLS_7, new __VLS_7({
+    const __VLS_30 = __VLS_asFunctionalComponent1(__VLS_29, new __VLS_29({
         ...{ class: "secondary-action" },
         to: "/drinks/new",
     }));
-    const __VLS_9 = __VLS_8({
+    const __VLS_31 = __VLS_30({
         ...{ class: "secondary-action" },
         to: "/drinks/new",
-    }, ...__VLS_functionalComponentArgsRest(__VLS_8));
+    }, ...__VLS_functionalComponentArgsRest(__VLS_30));
     /** @type {__VLS_StyleScopedClasses['secondary-action']} */ ;
-    const { default: __VLS_12 } = __VLS_10.slots;
+    const { default: __VLS_34 } = __VLS_32.slots;
     // @ts-ignore
     [];
-    var __VLS_10;
+    var __VLS_32;
 }
 else {
     __VLS_asFunctionalElement1(__VLS_intrinsics.section, __VLS_intrinsics.section)({
@@ -340,11 +495,14 @@ else {
         disabled: (__VLS_ctx.isSearching),
     });
     if (__VLS_ctx.searchNoticeMessage) {
-        __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-            ...{ class: "notice" },
-        });
-        /** @type {__VLS_StyleScopedClasses['notice']} */ ;
-        (__VLS_ctx.searchNoticeMessage);
+        const __VLS_35 = ErrorMessage;
+        // @ts-ignore
+        const __VLS_36 = __VLS_asFunctionalComponent1(__VLS_35, new __VLS_35({
+            message: (__VLS_ctx.searchNoticeMessage),
+        }));
+        const __VLS_37 = __VLS_36({
+            message: (__VLS_ctx.searchNoticeMessage),
+        }, ...__VLS_functionalComponentArgsRest(__VLS_36));
     }
     if (__VLS_ctx.searchResults.length > 0) {
         __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
@@ -382,10 +540,14 @@ else {
         }
     }
     else if (__VLS_ctx.isSearching) {
-        __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-            ...{ class: "status" },
-        });
-        /** @type {__VLS_StyleScopedClasses['status']} */ ;
+        const __VLS_40 = LoadingState;
+        // @ts-ignore
+        const __VLS_41 = __VLS_asFunctionalComponent1(__VLS_40, new __VLS_40({
+            message: "銘柄を検索中...",
+        }));
+        const __VLS_42 = __VLS_41({
+            message: "銘柄を検索中...",
+        }, ...__VLS_functionalComponentArgsRest(__VLS_41));
     }
     if (__VLS_ctx.selectedSake) {
         __VLS_asFunctionalElement1(__VLS_intrinsics.section, __VLS_intrinsics.section)({
@@ -400,10 +562,14 @@ else {
         /** @type {__VLS_StyleScopedClasses['status']} */ ;
         (__VLS_ctx.selectedSake.name);
         if (__VLS_ctx.isLoadingRecommendations) {
-            __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-                ...{ class: "status" },
-            });
-            /** @type {__VLS_StyleScopedClasses['status']} */ ;
+            const __VLS_45 = LoadingState;
+            // @ts-ignore
+            const __VLS_46 = __VLS_asFunctionalComponent1(__VLS_45, new __VLS_45({
+                message: "近い風味の日本酒を読み込み中...",
+            }));
+            const __VLS_47 = __VLS_46({
+                message: "近い風味の日本酒を読み込み中...",
+            }, ...__VLS_functionalComponentArgsRest(__VLS_46));
         }
         else {
             __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
@@ -411,25 +577,25 @@ else {
             });
             /** @type {__VLS_StyleScopedClasses['card-grid']} */ ;
             for (const [sake] of __VLS_vFor((__VLS_ctx.recommendationCards))) {
-                const __VLS_13 = SakeCard;
+                const __VLS_50 = SakeCard;
                 // @ts-ignore
-                const __VLS_14 = __VLS_asFunctionalComponent1(__VLS_13, new __VLS_13({
+                const __VLS_51 = __VLS_asFunctionalComponent1(__VLS_50, new __VLS_50({
                     ...{ 'onFavoriteChanged': {} },
                     key: (sake.sakeId),
                     item: (sake),
                 }));
-                const __VLS_15 = __VLS_14({
+                const __VLS_52 = __VLS_51({
                     ...{ 'onFavoriteChanged': {} },
                     key: (sake.sakeId),
                     item: (sake),
-                }, ...__VLS_functionalComponentArgsRest(__VLS_14));
-                let __VLS_18;
-                const __VLS_19 = {
-                    /** @type {typeof __VLS_18.favoriteChanged} */
+                }, ...__VLS_functionalComponentArgsRest(__VLS_51));
+                let __VLS_55;
+                const __VLS_56 = {
+                    /** @type {typeof __VLS_55.favoriteChanged} */
                     onFavoriteChanged: (__VLS_ctx.loadMySakes),
                 };
-                var __VLS_16;
-                var __VLS_17;
+                var __VLS_53;
+                var __VLS_54;
                 // @ts-ignore
                 [loadMySakes, isSearching, selectedSake, selectedSake, isLoadingRecommendations, recommendationCards,];
             }

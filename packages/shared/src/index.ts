@@ -8,10 +8,13 @@ export type {
   ErrorResponse,
   FavoriteItem,
   FlavorProfile,
+  MySakeDetailRecord,
+  MySakeDetailResponse,
   MySakeItem,
   SakeDetailResponse,
   SakeRecommendation,
   SakeSearchResult,
+  UpdateDrinkRequest,
 } from "./types/api";
 export * from "./api";
 export * from "./auth";

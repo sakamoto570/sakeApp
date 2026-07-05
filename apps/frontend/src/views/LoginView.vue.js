@@ -1,5 +1,7 @@
 import { ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
+import ErrorMessage from "../components/common/ErrorMessage.vue";
+import LoadingState from "../components/common/LoadingState.vue";
 import { useAuthStore } from "../stores/auth";
 const authStore = useAuthStore();
 const route = useRoute();
@@ -67,12 +69,25 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.input)({
     required: true,
 });
 (__VLS_ctx.password);
+if (__VLS_ctx.authStore.loading) {
+    const __VLS_0 = LoadingState;
+    // @ts-ignore
+    const __VLS_1 = __VLS_asFunctionalComponent1(__VLS_0, new __VLS_0({
+        message: "ログイン中...",
+    }));
+    const __VLS_2 = __VLS_1({
+        message: "ログイン中...",
+    }, ...__VLS_functionalComponentArgsRest(__VLS_1));
+}
 if (__VLS_ctx.authStore.error) {
-    __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-        ...{ class: "error-message" },
-    });
-    /** @type {__VLS_StyleScopedClasses['error-message']} */ ;
-    (__VLS_ctx.authStore.error);
+    const __VLS_5 = ErrorMessage;
+    // @ts-ignore
+    const __VLS_6 = __VLS_asFunctionalComponent1(__VLS_5, new __VLS_5({
+        message: (__VLS_ctx.authStore.error),
+    }));
+    const __VLS_7 = __VLS_6({
+        message: (__VLS_ctx.authStore.error),
+    }, ...__VLS_functionalComponentArgsRest(__VLS_6));
 }
 __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
     ...{ class: "primary-button" },
@@ -85,20 +100,20 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
     ...{ class: "switch-text" },
 });
 /** @type {__VLS_StyleScopedClasses['switch-text']} */ ;
-let __VLS_0;
+let __VLS_10;
 /** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
 RouterLink;
 // @ts-ignore
-const __VLS_1 = __VLS_asFunctionalComponent1(__VLS_0, new __VLS_0({
+const __VLS_11 = __VLS_asFunctionalComponent1(__VLS_10, new __VLS_10({
     to: "/signup",
 }));
-const __VLS_2 = __VLS_1({
+const __VLS_12 = __VLS_11({
     to: "/signup",
-}, ...__VLS_functionalComponentArgsRest(__VLS_1));
-const { default: __VLS_5 } = __VLS_3.slots;
+}, ...__VLS_functionalComponentArgsRest(__VLS_11));
+const { default: __VLS_15 } = __VLS_13.slots;
 // @ts-ignore
-[submitLogin, email, password, authStore, authStore, authStore, authStore,];
-var __VLS_3;
+[submitLogin, email, password, authStore, authStore, authStore, authStore, authStore,];
+var __VLS_13;
 // @ts-ignore
 [];
 const __VLS_export = (await import('vue')).defineComponent({});

@@ -2,6 +2,9 @@ import { apiRequest } from "./client";
 export function getMySakes() {
     return apiRequest("/me/sakes");
 }
+export function getMySakeDetail(sakeId) {
+    return apiRequest(`/me/sakes/${encodeURIComponent(sakeId)}`);
+}
 export function searchSakes(q) {
     const params = new URLSearchParams({ q });
     return apiRequest(`/sakes/search?${params}`);
