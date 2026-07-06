@@ -87,6 +87,28 @@ export class PipelineStack extends Stack {
           },
           build: {
             commands: [
+              [
+                "export VITE_API_BASE_URL=$(aws cloudformation describe-stacks",
+                `--stack-name ${props.stage}-SakeAppApi`,
+                "--region $AWS_DEFAULT_REGION",
+                "--query \"Stacks[0].Outputs[?OutputKey=='HttpApiEndpoint'].OutputValue | [0]\"",
+                "--output text)",
+              ].join(" "),
+              [
+                "export VITE_COGNITO_USER_POOL_ID=$(aws cloudformation describe-stacks",
+                `--stack-name ${props.stage}-SakeAppAuth`,
+                "--region $AWS_DEFAULT_REGION",
+                "--query \"Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue | [0]\"",
+                "--output text)",
+              ].join(" "),
+              [
+                "export VITE_COGNITO_CLIENT_ID=$(aws cloudformation describe-stacks",
+                `--stack-name ${props.stage}-SakeAppAuth`,
+                "--region $AWS_DEFAULT_REGION",
+                "--query \"Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue | [0]\"",
+                "--output text)",
+              ].join(" "),
+              "export VITE_COGNITO_REGION=$AWS_DEFAULT_REGION",
               "npm run typecheck -w @sake-app/frontend",
               "npm run build -w @sake-app/frontend",
               "npm run build -w @sake-app/infra",
