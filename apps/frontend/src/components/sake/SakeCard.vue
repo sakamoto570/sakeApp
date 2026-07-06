@@ -373,6 +373,7 @@ p {
 }
 
 .flavor-row {
+  align-items: center;
   border-top: 1px solid var(--color-border);
   display: grid;
   gap: 14px;
@@ -441,9 +442,10 @@ p {
 
 .flavor-values {
   align-content: center;
+  align-self: center;
   display: grid;
-  gap: 8px 10px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
 
@@ -452,10 +454,10 @@ p {
   background: var(--color-surface-green);
   border-radius: var(--radius-pill);
   display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(44px, 1fr) 34px;
+  gap: 6px;
+  grid-template-columns: minmax(42px, 1fr) 30px;
   min-width: 0;
-  padding: 7px 10px;
+  padding: 7px 9px;
 }
 
 .flavor-value span {

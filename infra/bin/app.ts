@@ -73,9 +73,14 @@ const auth = new AuthStack(app, `${stage}-SakeAppAuth`, {
   stage,
 });
 
+const frontend = new FrontendStack(app, `${stage}-SakeAppFrontend`, {
+  stage,
+});
+
 new ApiStack(app, `${stage}-SakeAppApi`, {
   bedrockModelId:
     typeof bedrockModelId === "string" ? bedrockModelId : undefined,
+  allowedCorsOrigins: [`https://${frontend.distributionDomainName}`],
   stage,
   sakeMasterTable: database.sakeMasterTable,
   userActionsTable: database.userActionsTable,
@@ -87,10 +92,6 @@ new BatchStack(app, `${stage}-SakeAppBatch`, {
   stage,
   enableSchedule,
   sakeMasterTable: database.sakeMasterTable,
-});
-
-new FrontendStack(app, `${stage}-SakeAppFrontend`, {
-  stage,
 });
 
 if (enablePipeline) {

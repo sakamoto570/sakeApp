@@ -40,6 +40,7 @@ interface ApiStackProps extends StackProps {
   userPool: IUserPool;
   userPoolClient: IUserPoolClient;
   bedrockModelId?: string;
+  allowedCorsOrigins?: string[];
 }
 
 export class ApiStack extends Stack {
@@ -52,6 +53,15 @@ export class ApiStack extends Stack {
 
     const currentDirectory = dirname(fileURLToPath(import.meta.url));
     const issuer = `https://cognito-idp.${this.region}.amazonaws.com/${props.userPool.userPoolId}`;
+    const allowedCorsOrigins = [
+      "http://localhost:5173",
+      "http://localhost:5174",
+      "http://localhost:5175",
+      "http://127.0.0.1:5173",
+      "http://127.0.0.1:5174",
+      "http://127.0.0.1:5175",
+      ...(props.allowedCorsOrigins ?? []),
+    ];
 
     this.drinkImagesBucket = new Bucket(this, "DrinkImagesBucket", {
       bucketName: `${props.stage}-drink-images-${this.account}-${this.region}`,
@@ -61,14 +71,7 @@ export class ApiStack extends Stack {
         {
           allowedHeaders: ["*"],
           allowedMethods: [HttpMethods.PUT],
-          allowedOrigins: [
-            "http://localhost:5173",
-            "http://localhost:5174",
-            "http://localhost:5175",
-            "http://127.0.0.1:5173",
-            "http://127.0.0.1:5174",
-            "http://127.0.0.1:5175",
-          ],
+          allowedOrigins: allowedCorsOrigins,
           maxAge: 3000,
         },
       ],
@@ -129,14 +132,7 @@ export class ApiStack extends Stack {
           CorsHttpMethod.DELETE,
           CorsHttpMethod.OPTIONS,
         ],
-        allowOrigins: [
-          "http://localhost:5173",
-          "http://localhost:5174",
-          "http://localhost:5175",
-          "http://127.0.0.1:5173",
-          "http://127.0.0.1:5174",
-          "http://127.0.0.1:5175",
-        ],
+        allowOrigins: allowedCorsOrigins,
       },
     });
 

@@ -31,6 +31,8 @@ interface FrontendStackProps extends StackProps {
 }
 
 export class FrontendStack extends Stack {
+  readonly distributionDomainName: string;
+
   constructor(scope: Construct, id: string, props: FrontendStackProps) {
     super(scope, id, props);
 
@@ -73,6 +75,7 @@ export class FrontendStack extends Stack {
       ],
       priceClass: PriceClass.PRICE_CLASS_100,
     });
+    this.distributionDomainName = distribution.distributionDomainName;
 
     const deployAllFiles = new BucketDeployment(this, "DeployFrontendFiles", {
       sources: [Source.asset(frontendDistPath)],

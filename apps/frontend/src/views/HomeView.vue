@@ -680,7 +680,7 @@ h2 {
 }
 
 .card-grid {
-  grid-template-columns: repeat(auto-fill, minmax(280px, 320px));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 340px));
 }
 
 .result-strip {

@@ -87,6 +87,8 @@ export class PipelineStack extends Stack {
           },
           build: {
             commands: [
+              "npm run typecheck -w @sake-app/frontend",
+              "npm run build -w @sake-app/frontend",
               "npm run build -w @sake-app/infra",
               [
                 "npx cdk deploy --all",
