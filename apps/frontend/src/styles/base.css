@@ -51,6 +51,10 @@ svg {
   padding: var(--page-padding-y) var(--page-padding-x);
 }
 
+.app-main:has(.home) {
+  width: min(100%, calc(1160px + var(--page-padding-x) * 2));
+}
+
 @media (max-width: 640px) {
   .app-main {
     padding-block: 18px 28px;

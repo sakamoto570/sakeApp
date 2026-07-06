@@ -142,35 +142,31 @@ const filteredMySakes = computed(() => {
   const keyword = mySakeSearchQuery.value.trim().toLowerCase();
 
   const filtered = mySakes.value.filter((sake) => {
-      if (keyword) {
-        const searchableText = [
-          sake.sakeName,
-          sake.breweryName,
-          sake.memo,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
+    if (keyword) {
+      const searchableText = [sake.sakeName, sake.breweryName, sake.memo]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
-        if (!searchableText.includes(keyword)) {
-          return false;
-        }
-      }
-
-      if (filterFavoritesOnly.value && !sake.isFavorite) {
+      if (!searchableText.includes(keyword)) {
         return false;
       }
+    }
 
-      if (filterWithImageOnly.value && !sake.imageUrl) {
-        return false;
-      }
+    if (filterFavoritesOnly.value && !sake.isFavorite) {
+      return false;
+    }
 
-      if (filterWithFlavorOnly.value && !sake.flavor) {
-        return false;
-      }
+    if (filterWithImageOnly.value && !sake.imageUrl) {
+      return false;
+    }
 
-      return true;
-    });
+    if (filterWithFlavorOnly.value && !sake.flavor) {
+      return false;
+    }
+
+    return true;
+  });
 
   return [...filtered].sort((a, b) => {
     switch (mySakeSortOption.value) {
@@ -315,8 +311,7 @@ async function selectSake(result: SakeSearchResult) {
     console.error(error);
     recommendations.value = [];
     recommendationCards.value = [];
-    searchNoticeMessage.value =
-      "おすすめ候補を取得できませんでした。";
+    searchNoticeMessage.value = "おすすめ候補を取得できませんでした。";
   } finally {
     isLoadingRecommendations.value = false;
   }
@@ -336,7 +331,8 @@ onMounted(() => {
         :class="{ active: mode === 'record' }"
         @click="setMode('record')"
       >
-        記録する
+        <span class="mode-icon mode-icon-record" aria-hidden="true"></span>
+        <span>記録する</span>
       </button>
       <button
         type="button"
@@ -344,7 +340,8 @@ onMounted(() => {
         :class="{ active: mode === 'search' }"
         @click="setMode('search')"
       >
-        探す
+        <span class="mode-icon mode-icon-search" aria-hidden="true"></span>
+        <span>探す</span>
       </button>
     </div>
 
@@ -359,6 +356,9 @@ onMounted(() => {
         >
           更新
         </button>
+        <RouterLink class="secondary-action heading-action" to="/drinks/new">
+          記録する
+        </RouterLink>
       </div>
 
       <div v-if="mySakes.length > 0" class="list-controls">
@@ -397,7 +397,10 @@ onMounted(() => {
         </div>
       </div>
 
-      <LoadingState v-if="isLoadingMySakes" message="今まで飲んだお酒を読み込み中..." />
+      <LoadingState
+        v-if="isLoadingMySakes"
+        message="今まで飲んだお酒を読み込み中..."
+      />
       <ErrorMessage
         v-if="noticeMessage"
         :message="noticeMessage"
@@ -413,7 +416,11 @@ onMounted(() => {
       />
 
       <EmptyState
-        v-if="!isLoadingMySakes && mySakes.length > 0 && filteredMySakes.length === 0"
+        v-if="
+          !isLoadingMySakes &&
+          mySakes.length > 0 &&
+          filteredMySakes.length === 0
+        "
         title="条件に一致するお酒がありません。"
         message="検索キーワードやフィルタを変えてみてください。"
       />
@@ -427,9 +434,9 @@ onMounted(() => {
         />
       </div>
 
-      <RouterLink v-if="mySakes.length > 0" class="secondary-action" to="/drinks/new">
+      <!--
         新規記録
-      </RouterLink>
+      -->
     </section>
 
     <section v-else class="panel search-panel">
@@ -442,9 +449,7 @@ onMounted(() => {
             placeholder="銘柄名で検索"
             aria-label="銘柄名で検索"
           />
-          <button type="submit" :disabled="isSearching">
-            検索
-          </button>
+          <button type="submit" :disabled="isSearching">検索</button>
         </form>
       </div>
 
@@ -493,9 +498,7 @@ onMounted(() => {
 
         <div>
           <h2>近い風味の日本酒</h2>
-          <p class="status">
-            {{ selectedSake.name }} に近い味わいの候補です。
-          </p>
+          <p class="status">{{ selectedSake.name }} に近い味わいの候補です。</p>
         </div>
 
         <LoadingState
@@ -523,17 +526,21 @@ onMounted(() => {
 .home {
   display: grid;
   gap: 28px;
-  max-width: var(--page-max-width);
+  max-width: 1160px;
   min-width: 0;
+  width: 100%;
 }
 
 .mode-switch {
-  background: var(--color-primary-soft);
-  border: 1px solid var(--color-border);
+  background: #efe5cf;
+  border: 1px solid #e1d3ba;
   border-radius: var(--radius-pill);
   display: inline-flex;
-  gap: 4px;
-  padding: 4px;
+  gap: 6px;
+  padding: 5px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 52%),
+    0 8px 20px rgb(92 65 26 / 8%);
   width: fit-content;
 }
 
@@ -549,15 +556,52 @@ onMounted(() => {
   background: transparent;
   border: 0;
   border-radius: var(--radius-pill);
-  color: var(--color-primary);
-  min-width: 108px;
-  padding: 12px 20px;
+  color: var(--color-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 144px;
+  padding: 0 24px;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
 }
 
 .mode-button.active {
-  background: var(--color-accent);
+  background: #fffdf8;
+  box-shadow:
+    0 6px 16px rgb(92 65 26 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 80%);
   color: var(--color-primary-dark);
   font-weight: 700;
+}
+
+.mode-button:hover {
+  color: var(--color-primary-dark);
+}
+
+.mode-button:active {
+  transform: translateY(1px);
+}
+
+.mode-icon {
+  background: #b77b22;
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 21px;
+  width: 21px;
+}
+
+.mode-icon-record {
+  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 17.5V21h3.5L18.1 10.4l-3.5-3.5L4 17.5Zm12-12 1.7-1.7a1.2 1.2 0 0 1 1.7 0l.8.8a1.2 1.2 0 0 1 0 1.7L18.5 8 16 5.5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.mode-icon-search {
+  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10.5 4a6.5 6.5 0 0 1 5.15 10.46l4.44 4.45-1.41 1.41-4.45-4.44A6.5 6.5 0 1 1 10.5 4Zm0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .panel {
@@ -573,6 +617,33 @@ onMounted(() => {
   align-items: center;
   display: flex;
   gap: 16px;
+  width: 100%;
+}
+
+.heading-action {
+  margin-left: auto;
+  font-size: 0;
+}
+
+.heading-action::before {
+  display: none;
+}
+
+.heading-action::after {
+  align-items: center;
+  content: "記録する";
+  display: inline-flex;
+  font-size: 1rem;
+  gap: 10px;
+}
+
+.heading-action .record-icon {
+  display: none;
+}
+
+.heading-action::before {
+  content: "記録する";
+  font-size: 1rem;
 }
 
 h1,
@@ -617,7 +688,10 @@ h2 {
   border-radius: var(--radius-lg);
   display: grid;
   gap: 14px;
-  grid-template-columns: minmax(220px, 1.2fr) minmax(200px, 0.8fr) minmax(260px, 1fr);
+  grid-template-columns: minmax(220px, 1.2fr) minmax(200px, 0.8fr) minmax(
+      260px,
+      1fr
+    );
   padding: 16px;
   width: 100%;
 }
@@ -685,6 +759,7 @@ h2 {
 
 .card-grid {
   grid-template-columns: repeat(auto-fill, minmax(320px, 340px));
+  justify-content: start;
 }
 
 .result-strip {
@@ -703,13 +778,75 @@ h2 {
   text-decoration: none;
 }
 
+.heading-action,
 .secondary-action.compact {
-  border-color: #a97a2c;
-  background: var(--color-accent);
-  color: var(--color-primary-dark);
+  background: linear-gradient(180deg, #d9b56c 0%, #cfa052 100%);
+  border: 0;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 6px 14px rgb(109 72 17 / 10%);
+  color: #fff;
   font-weight: 700;
+  justify-content: center;
+  letter-spacing: 0;
+  min-width: 156px;
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.heading-action {
+  min-height: 52px;
+}
+
+.heading-action::before {
+  background: currentColor;
+  content: "";
+  display: inline-block;
+  height: 20px;
+  margin-right: 10px;
+  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M9 2h6v2l-1 1v4.4l5.3 8.9A2.4 2.4 0 0 1 17.2 22H6.8a2.4 2.4 0 0 1-2.1-3.7L10 9.4V5L9 4V2Zm2.1 9.9-4.7 7.8c-.1.2 0 .3.2.3h10.8c.2 0 .3-.1.2-.3l-4.7-7.8h-1.8Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 20px;
+}
+
+.heading-action::after {
+  content: "\8A18\9332\3059\308B";
+  font-size: 1rem;
+}
+
+.heading-action:hover,
+.secondary-action.compact:hover {
+  background: linear-gradient(180deg, #dec17d 0%, #c99745 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 30%),
+    0 8px 16px rgb(109 72 17 / 14%);
+  transform: translateY(-1px);
+}
+
+.heading-action:active,
+.secondary-action.compact:active {
+  background: linear-gradient(180deg, #c69443 0%, #b78332 100%);
+  box-shadow:
+    inset 0 2px 5px rgb(75 43 5 / 16%),
+    0 3px 8px rgb(109 72 17 / 12%);
+  transform: translateY(1px);
+}
+
+.secondary-action.compact {
+  gap: 8px;
   min-height: 42px;
   padding: 0 18px;
+}
+
+.secondary-action.compact::before {
+  background: currentColor;
+  content: "";
+  display: inline-block;
+  height: 18px;
+  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M9 2h6v2l-1 1v4.4l5.3 8.9A2.4 2.4 0 0 1 17.2 22H6.8a2.4 2.4 0 0 1-2.1-3.7L10 9.4V5L9 4V2Zm2.1 9.9-4.7 7.8c-.1.2 0 .3.2.3h10.8c.2 0 .3-.1.2-.3l-4.7-7.8h-1.8Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 18px;
 }
 
 .search-panel {
