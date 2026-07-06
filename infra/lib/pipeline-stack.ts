@@ -91,7 +91,7 @@ export class PipelineStack extends Stack {
               "npm run build -w @sake-app/frontend",
               "npm run build -w @sake-app/infra",
               [
-                "cd infra && npx cdk deploy --all",
+                'npx cdk deploy --app "node infra/dist/bin/app.js" --all',
                 "--require-approval never",
                 `-c stage=${props.stage}`,
                 "-c enablePipeline=true",
