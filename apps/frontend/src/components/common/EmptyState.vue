@@ -29,9 +29,9 @@ defineProps<{
   gap: 16px;
   padding: 20px;
   border: 1px solid #d7e6d6;
-  border-radius: 16px;
-  background: #f8fbf7;
-  color: #1f3526;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .empty-mark {
@@ -41,8 +41,8 @@ defineProps<{
   height: 46px;
   place-items: center;
   border-radius: 50%;
-  background: #e7f4e3;
-  color: #35663f;
+  background: #fff;
+  color: var(--color-primary);
   font-weight: 700;
 }
 
@@ -53,14 +53,14 @@ strong {
 
 p {
   margin: 4px 0 0;
-  color: #607467;
+  color: var(--color-text-muted);
   line-height: 1.6;
 }
 
 .empty-action {
   display: inline-flex;
   margin-top: 12px;
-  color: #2f6b3d;
+  color: var(--color-primary);
   font-weight: 700;
   text-decoration: none;
 }

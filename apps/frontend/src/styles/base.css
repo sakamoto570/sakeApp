@@ -1,0 +1,58 @@
+@import "./variables.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-surface-muted);
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+  background:
+    radial-gradient(circle at top left, rgb(199 154 69 / 10%), transparent 320px),
+    linear-gradient(180deg, #fffdf8 0, var(--color-surface-muted) 360px);
+  color: var(--color-text);
+  font-family: var(--font-base);
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+.app-main {
+  width: min(100%, calc(var(--page-max-width) + var(--page-padding-x) * 2));
+  margin: 0 auto;
+  padding: var(--page-padding-y) var(--page-padding-x);
+}
+
+@media (max-width: 640px) {
+  .app-main {
+    padding-block: 18px 28px;
+  }
+}

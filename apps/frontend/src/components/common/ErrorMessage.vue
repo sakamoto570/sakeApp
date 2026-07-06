@@ -33,9 +33,9 @@ defineEmits<{
   gap: 14px;
   padding: 12px 14px;
   border: 1px solid #efc4bc;
-  border-radius: 12px;
-  background: #fff7f5;
-  color: #9a2f20;
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
   line-height: 1.6;
 }
 
@@ -44,7 +44,7 @@ button {
   border: 1px solid #d8998f;
   border-radius: 999px;
   background: #fff;
-  color: #8c2b1d;
+  color: var(--color-danger);
   padding: 6px 12px;
   font: inherit;
   cursor: pointer;

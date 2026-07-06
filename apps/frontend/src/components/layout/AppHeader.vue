@@ -36,16 +36,21 @@ async function logout() {
 <style scoped>
 .app-header {
   align-items: center;
-  border-bottom: 1px solid #d8ddd7;
+  background: rgb(248 247 242 / 92%);
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   flex-wrap: wrap;
   gap: 16px 20px;
   justify-content: space-between;
-  padding: 16px 24px;
+  padding: 14px var(--page-padding-x);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  backdrop-filter: blur(10px);
 }
 
 .brand {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-weight: 700;
   text-decoration: none;
 }
@@ -59,28 +64,34 @@ nav,
 }
 
 nav a {
-  color: #385140;
+  color: var(--color-primary);
   text-decoration: none;
 }
 
 nav a.router-link-active {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-weight: 700;
 }
 
 .user-email {
-  color: #657064;
+  color: var(--color-text-muted);
   font-size: 0.86rem;
 }
 
 .logout-button {
-  background: #fff;
-  border: 1px solid #aebbac;
-  border-radius: 999px;
-  color: #173f2b;
   cursor: pointer;
-  font: inherit;
   min-height: 34px;
   padding: 0 14px;
+}
+
+@media (max-width: 720px) {
+  .app-header {
+    align-items: flex-start;
+  }
+
+  nav,
+  .auth-actions {
+    width: 100%;
+  }
 }
 </style>

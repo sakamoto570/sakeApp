@@ -214,7 +214,7 @@ p {
 }
 
 h1 {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-size: 1.35rem;
 }
 
@@ -248,7 +248,7 @@ h1 {
 }
 
 .success-message {
-  color: #2d6a46;
+  color: var(--color-primary);
   line-height: 1.6;
 }
 
@@ -263,15 +263,15 @@ h1 {
 }
 
 .primary-button {
-  background: #173f2b;
-  border: 1px solid #173f2b;
+  background: var(--color-primary-dark);
+  border: 1px solid var(--color-primary-dark);
   color: #fff;
 }
 
 .secondary-button {
   background: #fff;
   border: 1px solid #aebbac;
-  color: #173f2b;
+  color: var(--color-primary-dark);
 }
 
 .primary-button:disabled,
@@ -286,7 +286,7 @@ h1 {
 }
 
 .switch-text a {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-weight: 700;
 }
 </style>

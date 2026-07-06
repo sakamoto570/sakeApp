@@ -91,7 +91,6 @@ const demoRecommendations = [
         },
     },
 ];
-const recommendationNames = ["伯楽星", "鳳凰美田"];
 const mode = ref("record");
 const mySakes = ref([]);
 const mySakeSearchQuery = ref("");
@@ -103,6 +102,7 @@ const searchQuery = ref("");
 const searchResults = ref([]);
 const selectedSake = ref(null);
 const recommendations = ref([]);
+const recommendationCards = ref([]);
 const isLoadingMySakes = ref(false);
 const isSearching = ref(false);
 const isLoadingRecommendations = ref(false);
@@ -149,17 +149,54 @@ const filteredMySakes = computed(() => {
         }
     });
 });
-const recommendationCards = computed(() => recommendations.value.map((recommendation, index) => ({
-    sakeId: recommendation.sakeId,
-    sakeName: recommendationNames[index] ?? `sake #${recommendation.sakeId}`,
-    flavor: recommendation.flavor,
-    rating: Number(recommendation.similarity.toFixed(2)),
-    memo: "味わいが近い候補です。",
-    isFavorite: false,
-    lastDrankAt: `類似度 ${recommendation.similarity.toFixed(2)}`,
-})));
+const selectedSakeCard = computed(() => {
+    if (!selectedSake.value) {
+        return null;
+    }
+    return {
+        sakeId: selectedSake.value.sakeId,
+        sakeName: selectedSake.value.name,
+        breweryName: selectedSake.value.breweryName,
+        flavor: selectedSake.value.flavor,
+        memo: "詳細画面で味わいとAI理由つきのおすすめを確認できます。",
+        isFavorite: false,
+        lastDrankAt: "検索したお酒",
+    };
+});
 function setMode(nextMode) {
     mode.value = nextMode;
+}
+function formatSimilarityPercent(similarity) {
+    const percent = Math.max(0, Math.min(99.9, similarity * 100));
+    return `${percent.toFixed(1)}%`;
+}
+async function buildRecommendationCards(candidates) {
+    const cards = await Promise.all(candidates.map(async (recommendation) => {
+        try {
+            const detail = await getSakeDetail(recommendation.sakeId);
+            return {
+                sakeId: recommendation.sakeId,
+                sakeName: detail.name,
+                breweryName: detail.breweryName,
+                flavor: recommendation.flavor,
+                memo: recommendation.reason ?? "味わいが近い候補です。",
+                isFavorite: false,
+                lastDrankAt: `類似度 ${formatSimilarityPercent(recommendation.similarity)}`,
+            };
+        }
+        catch (error) {
+            console.error(error);
+            return {
+                sakeId: recommendation.sakeId,
+                sakeName: `sake #${recommendation.sakeId}`,
+                flavor: recommendation.flavor,
+                memo: recommendation.reason ?? "味わいが近い候補です。",
+                isFavorite: false,
+                lastDrankAt: `類似度 ${formatSimilarityPercent(recommendation.similarity)}`,
+            };
+        }
+    }));
+    return cards;
 }
 async function loadMySakes() {
     isLoadingMySakes.value = true;
@@ -187,6 +224,7 @@ async function submitSearch() {
     searchNoticeMessage.value = null;
     selectedSake.value = null;
     recommendations.value = [];
+    recommendationCards.value = [];
     try {
         searchResults.value = await searchSakes(q);
     }
@@ -204,19 +242,27 @@ async function selectSake(result) {
     isLoadingRecommendations.value = true;
     searchNoticeMessage.value = null;
     recommendations.value = [];
+    recommendationCards.value = [];
     try {
-        selectedSake.value = await getSakeDetail(result.sakeId);
+        try {
+            selectedSake.value = await getSakeDetail(result.sakeId);
+        }
+        catch (error) {
+            console.error(error);
+            selectedSake.value = {
+                sakeId: result.sakeId,
+                name: result.name,
+            };
+        }
         recommendations.value = await getRecommendations(result.sakeId);
+        recommendationCards.value = await buildRecommendationCards(recommendations.value);
     }
     catch (error) {
         console.error(error);
-        selectedSake.value = {
-            sakeId: result.sakeId,
-            name: result.name,
-        };
-        recommendations.value = demoRecommendations;
+        recommendations.value = [];
+        recommendationCards.value = [];
         searchNoticeMessage.value =
-            "APIから詳細・推薦を取得できないため、サンプルを表示しています。";
+            "おすすめ候補を取得できませんでした。";
     }
     finally {
         isLoadingRecommendations.value = false;
@@ -242,6 +288,9 @@ let __VLS_directives;
 /** @type {__VLS_StyleScopedClasses['sort-control']} */ ;
 /** @type {__VLS_StyleScopedClasses['filter-controls']} */ ;
 /** @type {__VLS_StyleScopedClasses['filter-controls']} */ ;
+/** @type {__VLS_StyleScopedClasses['card-grid']} */ ;
+/** @type {__VLS_StyleScopedClasses['result-strip']} */ ;
+/** @type {__VLS_StyleScopedClasses['secondary-action']} */ ;
 /** @type {__VLS_StyleScopedClasses['search-form']} */ ;
 /** @type {__VLS_StyleScopedClasses['search-form']} */ ;
 /** @type {__VLS_StyleScopedClasses['search-form']} */ ;
@@ -250,7 +299,9 @@ let __VLS_directives;
 /** @type {__VLS_StyleScopedClasses['home']} */ ;
 /** @type {__VLS_StyleScopedClasses['mode-switch']} */ ;
 /** @type {__VLS_StyleScopedClasses['mode-button']} */ ;
+/** @type {__VLS_StyleScopedClasses['panel']} */ ;
 /** @type {__VLS_StyleScopedClasses['list-controls']} */ ;
+/** @type {__VLS_StyleScopedClasses['search-form']} */ ;
 /** @type {__VLS_StyleScopedClasses['card-grid']} */ ;
 /** @type {__VLS_StyleScopedClasses['result-strip']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.section, __VLS_intrinsics.section)({
@@ -554,6 +605,54 @@ else {
             ...{ class: "recommendation-block" },
         });
         /** @type {__VLS_StyleScopedClasses['recommendation-block']} */ ;
+        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
+            ...{ class: "selected-sake-block" },
+        });
+        /** @type {__VLS_StyleScopedClasses['selected-sake-block']} */ ;
+        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
+            ...{ class: "section-heading" },
+        });
+        /** @type {__VLS_StyleScopedClasses['section-heading']} */ ;
+        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.h2, __VLS_intrinsics.h2)({});
+        __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
+            ...{ class: "status" },
+        });
+        /** @type {__VLS_StyleScopedClasses['status']} */ ;
+        let __VLS_45;
+        /** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
+        RouterLink;
+        // @ts-ignore
+        const __VLS_46 = __VLS_asFunctionalComponent1(__VLS_45, new __VLS_45({
+            ...{ class: "secondary-action compact" },
+            to: (`/drinks/new?sakeId=${encodeURIComponent(__VLS_ctx.selectedSake.sakeId)}`),
+        }));
+        const __VLS_47 = __VLS_46({
+            ...{ class: "secondary-action compact" },
+            to: (`/drinks/new?sakeId=${encodeURIComponent(__VLS_ctx.selectedSake.sakeId)}`),
+        }, ...__VLS_functionalComponentArgsRest(__VLS_46));
+        /** @type {__VLS_StyleScopedClasses['secondary-action']} */ ;
+        /** @type {__VLS_StyleScopedClasses['compact']} */ ;
+        const { default: __VLS_50 } = __VLS_48.slots;
+        // @ts-ignore
+        [isSearching, selectedSake, selectedSake,];
+        var __VLS_48;
+        if (__VLS_ctx.selectedSakeCard) {
+            const __VLS_51 = SakeCard;
+            // @ts-ignore
+            const __VLS_52 = __VLS_asFunctionalComponent1(__VLS_51, new __VLS_51({
+                item: (__VLS_ctx.selectedSakeCard),
+                to: (`/sakes/${encodeURIComponent(__VLS_ctx.selectedSake.sakeId)}`),
+                hideFavorite: true,
+                hideRating: true,
+            }));
+            const __VLS_53 = __VLS_52({
+                item: (__VLS_ctx.selectedSakeCard),
+                to: (`/sakes/${encodeURIComponent(__VLS_ctx.selectedSake.sakeId)}`),
+                hideFavorite: true,
+                hideRating: true,
+            }, ...__VLS_functionalComponentArgsRest(__VLS_52));
+        }
         __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({});
         __VLS_asFunctionalElement1(__VLS_intrinsics.h2, __VLS_intrinsics.h2)({});
         __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
@@ -562,14 +661,14 @@ else {
         /** @type {__VLS_StyleScopedClasses['status']} */ ;
         (__VLS_ctx.selectedSake.name);
         if (__VLS_ctx.isLoadingRecommendations) {
-            const __VLS_45 = LoadingState;
+            const __VLS_56 = LoadingState;
             // @ts-ignore
-            const __VLS_46 = __VLS_asFunctionalComponent1(__VLS_45, new __VLS_45({
+            const __VLS_57 = __VLS_asFunctionalComponent1(__VLS_56, new __VLS_56({
                 message: "近い風味の日本酒を読み込み中...",
             }));
-            const __VLS_47 = __VLS_46({
+            const __VLS_58 = __VLS_57({
                 message: "近い風味の日本酒を読み込み中...",
-            }, ...__VLS_functionalComponentArgsRest(__VLS_46));
+            }, ...__VLS_functionalComponentArgsRest(__VLS_57));
         }
         else {
             __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
@@ -577,27 +676,33 @@ else {
             });
             /** @type {__VLS_StyleScopedClasses['card-grid']} */ ;
             for (const [sake] of __VLS_vFor((__VLS_ctx.recommendationCards))) {
-                const __VLS_50 = SakeCard;
+                const __VLS_61 = SakeCard;
                 // @ts-ignore
-                const __VLS_51 = __VLS_asFunctionalComponent1(__VLS_50, new __VLS_50({
+                const __VLS_62 = __VLS_asFunctionalComponent1(__VLS_61, new __VLS_61({
                     ...{ 'onFavoriteChanged': {} },
                     key: (sake.sakeId),
                     item: (sake),
+                    to: (`/sakes/${encodeURIComponent(sake.sakeId)}`),
+                    hideFavorite: true,
+                    hideRating: true,
                 }));
-                const __VLS_52 = __VLS_51({
+                const __VLS_63 = __VLS_62({
                     ...{ 'onFavoriteChanged': {} },
                     key: (sake.sakeId),
                     item: (sake),
-                }, ...__VLS_functionalComponentArgsRest(__VLS_51));
-                let __VLS_55;
-                const __VLS_56 = {
-                    /** @type {typeof __VLS_55.favoriteChanged} */
+                    to: (`/sakes/${encodeURIComponent(sake.sakeId)}`),
+                    hideFavorite: true,
+                    hideRating: true,
+                }, ...__VLS_functionalComponentArgsRest(__VLS_62));
+                let __VLS_66;
+                const __VLS_67 = {
+                    /** @type {typeof __VLS_66.favoriteChanged} */
                     onFavoriteChanged: (__VLS_ctx.loadMySakes),
                 };
-                var __VLS_53;
-                var __VLS_54;
+                var __VLS_64;
+                var __VLS_65;
                 // @ts-ignore
-                [loadMySakes, isSearching, selectedSake, selectedSake, isLoadingRecommendations, recommendationCards,];
+                [loadMySakes, selectedSake, selectedSake, selectedSakeCard, selectedSakeCard, isLoadingRecommendations, recommendationCards,];
             }
         }
     }

@@ -5,6 +5,7 @@ import { createFavorite, deleteFavorite } from "../api/favoriteApi";
 import { createImageUploadUrl, createImageViewUrl, uploadImageToS3, } from "../api/imageApi";
 import { getMySakeDetail, } from "../services/sakeDetailService";
 import { getRecommendations, getSakeDetail, } from "../api/sakeApi";
+import { ApiClientError } from "../api/client";
 import EmptyState from "../components/common/EmptyState.vue";
 import ErrorMessage from "../components/common/ErrorMessage.vue";
 import LoadingState from "../components/common/LoadingState.vue";
@@ -33,6 +34,7 @@ const hasLoadedReasons = ref(false);
 const editForm = ref(null);
 const errorMessage = ref(null);
 const sakeId = computed(() => String(route.params.sakeId ?? ""));
+const hasDrinkRecords = computed(() => (detail.value?.records.length ?? 0) > 0);
 watch(() => detail.value?.latestImageUrl, async (imageUrl) => {
     imageSrc.value = null;
     if (!imageUrl) {
@@ -97,6 +99,12 @@ async function loadRecommendations(withReason = false) {
     }
     catch (error) {
         console.error(error);
+        if (error instanceof ApiClientError &&
+            (error.status === 404 || error.status === 422)) {
+            recommendations.value = [];
+            hasLoadedReasons.value = withReason;
+            return;
+        }
         recommendationError.value = "おすすめ候補を取得できませんでした。";
     }
     finally {
@@ -346,17 +354,21 @@ function normalizedFlavorValue(value) {
 function formatFlavor(value) {
     return Math.round(normalizedFlavorValue(value) * 100);
 }
+function formatSimilarityPercent(similarity) {
+    const percent = Math.max(0, Math.min(99.9, similarity * 100));
+    return `${percent.toFixed(1)}%`;
+}
 function radarPoint(index, value, size = 220) {
     const center = size / 2;
     const radius = size * 0.36 * normalizedFlavorValue(value);
     const angle = -Math.PI / 2 + (Math.PI * 2 * index) / flavorAxes.length;
     return `${center + Math.cos(angle) * radius},${center + Math.sin(angle) * radius}`;
 }
-function radarPolygon(flavor, fallbackValue = 1) {
+function radarPolygon(flavor, fallbackValue = 1, size = 220) {
     const values = flavor
         ? flavorAxes.map((axis) => flavor[axis.key])
         : flavorAxes.map(() => fallbackValue);
-    return values.map((value, index) => radarPoint(index, value)).join(" ");
+    return values.map((value, index) => radarPoint(index, value, size)).join(" ");
 }
 function radarAxisEnd(index) {
     return radarPoint(index, 1);
@@ -417,6 +429,15 @@ let __VLS_directives;
 /** @type {__VLS_StyleScopedClasses['recommendation-head']} */ ;
 /** @type {__VLS_StyleScopedClasses['recommendation-head']} */ ;
 /** @type {__VLS_StyleScopedClasses['flavor-values']} */ ;
+/** @type {__VLS_StyleScopedClasses['flavor-values']} */ ;
+/** @type {__VLS_StyleScopedClasses['compact']} */ ;
+/** @type {__VLS_StyleScopedClasses['flavor-value']} */ ;
+/** @type {__VLS_StyleScopedClasses['flavor-values']} */ ;
+/** @type {__VLS_StyleScopedClasses['compact']} */ ;
+/** @type {__VLS_StyleScopedClasses['flavor-value']} */ ;
+/** @type {__VLS_StyleScopedClasses['flavor-values']} */ ;
+/** @type {__VLS_StyleScopedClasses['compact']} */ ;
+/** @type {__VLS_StyleScopedClasses['flavor-value']} */ ;
 /** @type {__VLS_StyleScopedClasses['record-recommendation-button']} */ ;
 /** @type {__VLS_StyleScopedClasses['hero-section']} */ ;
 /** @type {__VLS_StyleScopedClasses['flavor-content']} */ ;
@@ -425,6 +446,11 @@ let __VLS_directives;
 /** @type {__VLS_StyleScopedClasses['summary-grid']} */ ;
 /** @type {__VLS_StyleScopedClasses['flavor-values']} */ ;
 /** @type {__VLS_StyleScopedClasses['recommendation-body']} */ ;
+/** @type {__VLS_StyleScopedClasses['recommendation-radar']} */ ;
+/** @type {__VLS_StyleScopedClasses['recommendation-body']} */ ;
+/** @type {__VLS_StyleScopedClasses['recommendation-radar']} */ ;
+/** @type {__VLS_StyleScopedClasses['flavor-values']} */ ;
+/** @type {__VLS_StyleScopedClasses['compact']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.section, __VLS_intrinsics.section)({
     ...{ class: "detail-page" },
 });
@@ -574,6 +600,25 @@ if (__VLS_ctx.detail) {
         /** @type {__VLS_StyleScopedClasses['memo']} */ ;
         (__VLS_ctx.detail.latestMemo);
     }
+    if (!__VLS_ctx.hasDrinkRecords) {
+        let __VLS_18;
+        /** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
+        RouterLink;
+        // @ts-ignore
+        const __VLS_19 = __VLS_asFunctionalComponent1(__VLS_18, new __VLS_18({
+            ...{ class: "record-recommendation-button" },
+            to: (`/drinks/new?sakeId=${encodeURIComponent(__VLS_ctx.detail.sakeId)}`),
+        }));
+        const __VLS_20 = __VLS_19({
+            ...{ class: "record-recommendation-button" },
+            to: (`/drinks/new?sakeId=${encodeURIComponent(__VLS_ctx.detail.sakeId)}`),
+        }, ...__VLS_functionalComponentArgsRest(__VLS_19));
+        /** @type {__VLS_StyleScopedClasses['record-recommendation-button']} */ ;
+        const { default: __VLS_23 } = __VLS_21.slots;
+        // @ts-ignore
+        [isLoading, errorMessage, errorMessage, loadDetail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, imageSrc, imageSrc, toggleFavorite, isFavoriteUpdating, hasDrinkRecords,];
+        var __VLS_21;
+    }
     __VLS_asFunctionalElement1(__VLS_intrinsics.section, __VLS_intrinsics.section)({
         ...{ class: "flavor-section" },
     });
@@ -617,7 +662,7 @@ if (__VLS_ctx.detail) {
             });
             /** @type {__VLS_StyleScopedClasses['radar-axis']} */ ;
             // @ts-ignore
-            [isLoading, errorMessage, errorMessage, loadDetail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, detail, imageSrc, imageSrc, toggleFavorite, isFavoriteUpdating, radarPolygon, radarPolygon, flavorAxes, radarAxisEnd, radarAxisEnd,];
+            [detail, radarPolygon, radarPolygon, flavorAxes, radarAxisEnd, radarAxisEnd,];
         }
         __VLS_asFunctionalElement1(__VLS_intrinsics.polygon)({
             ...{ class: "radar-fill" },
@@ -701,70 +746,92 @@ if (__VLS_ctx.detail) {
     });
     /** @type {__VLS_StyleScopedClasses['section-heading']} */ ;
     __VLS_asFunctionalElement1(__VLS_intrinsics.h2, __VLS_intrinsics.h2)({});
-    __VLS_asFunctionalElement1(__VLS_intrinsics.ul, __VLS_intrinsics.ul)({
-        ...{ class: "record-list" },
-    });
-    /** @type {__VLS_StyleScopedClasses['record-list']} */ ;
-    for (const [record] of __VLS_vFor((__VLS_ctx.detail.records))) {
-        __VLS_asFunctionalElement1(__VLS_intrinsics.li, __VLS_intrinsics.li)({
-            key: (record.actionKey),
+    if (__VLS_ctx.hasDrinkRecords) {
+        __VLS_asFunctionalElement1(__VLS_intrinsics.ul, __VLS_intrinsics.ul)({
+            ...{ class: "record-list" },
         });
-        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
-            ...{ class: "record-header" },
-        });
-        /** @type {__VLS_StyleScopedClasses['record-header']} */ ;
-        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({});
-        __VLS_asFunctionalElement1(__VLS_intrinsics.strong, __VLS_intrinsics.strong)({});
-        (record.drankAt);
-        if (record.rating) {
-            __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
-            (record.rating);
-        }
-        else {
-            __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
-        }
-        __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
-            ...{ class: "record-actions" },
-        });
-        /** @type {__VLS_StyleScopedClasses['record-actions']} */ ;
-        __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
-            ...{ onClick: (...[$event]) => {
-                    if (!(__VLS_ctx.detail))
-                        return;
-                    __VLS_ctx.openEditForm(record);
-                    // @ts-ignore
-                    [detail, openEditForm,];
-                } },
-            type: "button",
-            ...{ class: "edit-record-button" },
-        });
-        /** @type {__VLS_StyleScopedClasses['edit-record-button']} */ ;
-        __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
-            ...{ onClick: (...[$event]) => {
-                    if (!(__VLS_ctx.detail))
-                        return;
-                    __VLS_ctx.deleteRecord(record.actionKey);
-                    // @ts-ignore
-                    [deleteRecord,];
-                } },
-            type: "button",
-            ...{ class: "delete-record-button" },
-            disabled: (__VLS_ctx.deletingActionKey === record.actionKey),
-        });
-        /** @type {__VLS_StyleScopedClasses['delete-record-button']} */ ;
-        (__VLS_ctx.deletingActionKey === record.actionKey ? "削除中" : "削除");
-        if (record.memo) {
-            __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({});
-            (record.memo);
-        }
-        else {
-            __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
-                ...{ class: "muted" },
+        /** @type {__VLS_StyleScopedClasses['record-list']} */ ;
+        for (const [record] of __VLS_vFor((__VLS_ctx.detail.records))) {
+            __VLS_asFunctionalElement1(__VLS_intrinsics.li, __VLS_intrinsics.li)({
+                key: (record.actionKey),
             });
-            /** @type {__VLS_StyleScopedClasses['muted']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
+                ...{ class: "record-header" },
+            });
+            /** @type {__VLS_StyleScopedClasses['record-header']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({});
+            __VLS_asFunctionalElement1(__VLS_intrinsics.strong, __VLS_intrinsics.strong)({});
+            (record.drankAt);
+            if (record.rating) {
+                __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
+                (record.rating);
+            }
+            else {
+                __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
+            }
+            __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
+                ...{ class: "record-actions" },
+            });
+            /** @type {__VLS_StyleScopedClasses['record-actions']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
+                ...{ onClick: (...[$event]) => {
+                        if (!(__VLS_ctx.detail))
+                            return;
+                        if (!(__VLS_ctx.hasDrinkRecords))
+                            return;
+                        __VLS_ctx.openEditForm(record);
+                        // @ts-ignore
+                        [detail, hasDrinkRecords, openEditForm,];
+                    } },
+                type: "button",
+                ...{ class: "edit-record-button" },
+            });
+            /** @type {__VLS_StyleScopedClasses['edit-record-button']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
+                ...{ onClick: (...[$event]) => {
+                        if (!(__VLS_ctx.detail))
+                            return;
+                        if (!(__VLS_ctx.hasDrinkRecords))
+                            return;
+                        __VLS_ctx.deleteRecord(record.actionKey);
+                        // @ts-ignore
+                        [deleteRecord,];
+                    } },
+                type: "button",
+                ...{ class: "delete-record-button" },
+                disabled: (__VLS_ctx.deletingActionKey === record.actionKey),
+            });
+            /** @type {__VLS_StyleScopedClasses['delete-record-button']} */ ;
+            (__VLS_ctx.deletingActionKey === record.actionKey ? "削除中" : "削除");
+            if (record.memo) {
+                __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({});
+                (record.memo);
+            }
+            else {
+                __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
+                    ...{ class: "muted" },
+                });
+                /** @type {__VLS_StyleScopedClasses['muted']} */ ;
+            }
+            // @ts-ignore
+            [deletingActionKey, deletingActionKey,];
         }
+    }
+    else {
+        const __VLS_24 = EmptyState;
         // @ts-ignore
-        [deletingActionKey, deletingActionKey,];
+        const __VLS_25 = __VLS_asFunctionalComponent1(__VLS_24, new __VLS_24({
+            title: "まだ飲酒記録がありません。",
+            message: "おすすめや検索から見ている銘柄です。飲んだら最初の記録を残しましょう。",
+            actionLabel: "このお酒を記録する",
+            actionTo: (`/drinks/new?sakeId=${encodeURIComponent(__VLS_ctx.detail.sakeId)}`),
+        }));
+        const __VLS_26 = __VLS_25({
+            title: "まだ飲酒記録がありません。",
+            message: "おすすめや検索から見ている銘柄です。飲んだら最初の記録を残しましょう。",
+            actionLabel: "このお酒を記録する",
+            actionTo: (`/drinks/new?sakeId=${encodeURIComponent(__VLS_ctx.detail.sakeId)}`),
+        }, ...__VLS_functionalComponentArgsRest(__VLS_25));
     }
     __VLS_asFunctionalElement1(__VLS_intrinsics.section, __VLS_intrinsics.section)({
         ...{ class: "recommendations-section" },
@@ -784,35 +851,35 @@ if (__VLS_ctx.detail) {
     /** @type {__VLS_StyleScopedClasses['reason-button']} */ ;
     (__VLS_ctx.hasLoadedReasons ? "AI理由を再生成" : "AI理由を表示");
     if (__VLS_ctx.isLoadingRecommendations) {
-        const __VLS_18 = LoadingState;
+        const __VLS_29 = LoadingState;
         // @ts-ignore
-        const __VLS_19 = __VLS_asFunctionalComponent1(__VLS_18, new __VLS_18({
+        const __VLS_30 = __VLS_asFunctionalComponent1(__VLS_29, new __VLS_29({
             message: "おすすめを読み込み中...",
         }));
-        const __VLS_20 = __VLS_19({
+        const __VLS_31 = __VLS_30({
             message: "おすすめを読み込み中...",
-        }, ...__VLS_functionalComponentArgsRest(__VLS_19));
+        }, ...__VLS_functionalComponentArgsRest(__VLS_30));
     }
     if (__VLS_ctx.recommendationError) {
-        const __VLS_23 = ErrorMessage;
+        const __VLS_34 = ErrorMessage;
         // @ts-ignore
-        const __VLS_24 = __VLS_asFunctionalComponent1(__VLS_23, new __VLS_23({
+        const __VLS_35 = __VLS_asFunctionalComponent1(__VLS_34, new __VLS_34({
             ...{ 'onRetry': {} },
             message: (__VLS_ctx.recommendationError),
             retryable: true,
         }));
-        const __VLS_25 = __VLS_24({
+        const __VLS_36 = __VLS_35({
             ...{ 'onRetry': {} },
             message: (__VLS_ctx.recommendationError),
             retryable: true,
-        }, ...__VLS_functionalComponentArgsRest(__VLS_24));
-        let __VLS_28;
-        const __VLS_29 = {
-            /** @type {typeof __VLS_28.retry} */
+        }, ...__VLS_functionalComponentArgsRest(__VLS_35));
+        let __VLS_39;
+        const __VLS_40 = {
+            /** @type {typeof __VLS_39.retry} */
             onRetry: (__VLS_ctx.loadRecommendations),
         };
-        var __VLS_26;
-        var __VLS_27;
+        var __VLS_37;
+        var __VLS_38;
     }
     if (!__VLS_ctx.isLoadingRecommendations && __VLS_ctx.recommendations.length > 0) {
         __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
@@ -837,26 +904,29 @@ if (__VLS_ctx.detail) {
                 (recommendation.detail.breweryName);
             }
             __VLS_asFunctionalElement1(__VLS_intrinsics.strong, __VLS_intrinsics.strong)({});
-            (Math.round(recommendation.similarity * 100));
+            (__VLS_ctx.formatSimilarityPercent(recommendation.similarity));
             __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
                 ...{ class: "recommendation-body" },
             });
             /** @type {__VLS_StyleScopedClasses['recommendation-body']} */ ;
             __VLS_asFunctionalElement1(__VLS_intrinsics.svg, __VLS_intrinsics.svg)({
                 ...{ class: "recommendation-radar" },
-                viewBox: "0 0 150 150",
+                viewBox: "0 0 180 180",
                 'aria-hidden': "true",
             });
             /** @type {__VLS_StyleScopedClasses['recommendation-radar']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.g, __VLS_intrinsics.g)({
+                transform: "translate(10 10)",
+            });
             __VLS_asFunctionalElement1(__VLS_intrinsics.polygon)({
                 ...{ class: "radar-grid radar-grid-outer" },
-                points: (__VLS_ctx.radarPolygon()),
+                points: (__VLS_ctx.radarPolygon(undefined, 1, 160)),
             });
             /** @type {__VLS_StyleScopedClasses['radar-grid']} */ ;
             /** @type {__VLS_StyleScopedClasses['radar-grid-outer']} */ ;
             __VLS_asFunctionalElement1(__VLS_intrinsics.polygon)({
                 ...{ class: "radar-grid radar-grid-inner" },
-                points: (__VLS_ctx.radarPolygon(undefined, 0.5)),
+                points: (__VLS_ctx.radarPolygon(undefined, 0.5, 160)),
             });
             /** @type {__VLS_StyleScopedClasses['radar-grid']} */ ;
             /** @type {__VLS_StyleScopedClasses['radar-grid-inner']} */ ;
@@ -864,20 +934,62 @@ if (__VLS_ctx.detail) {
                 __VLS_asFunctionalElement1(__VLS_intrinsics.line)({
                     key: (index),
                     ...{ class: "radar-axis" },
-                    x1: "75",
-                    y1: "75",
-                    x2: (__VLS_ctx.radarPoint(index, 1, 150).split(',')[0]),
-                    y2: (__VLS_ctx.radarPoint(index, 1, 150).split(',')[1]),
+                    x1: "80",
+                    y1: "80",
+                    x2: (__VLS_ctx.radarPoint(index, 1, 160).split(',')[0]),
+                    y2: (__VLS_ctx.radarPoint(index, 1, 160).split(',')[1]),
                 });
                 /** @type {__VLS_StyleScopedClasses['radar-axis']} */ ;
                 // @ts-ignore
-                [radarPolygon, radarPolygon, flavorAxes, loadRecommendationsWithReasons, isLoadingRecommendations, isLoadingRecommendations, isLoadingRecommendations, hasLoadedReasons, recommendationError, recommendationError, loadRecommendations, recommendations, recommendations, radarPoint, radarPoint,];
+                [detail, radarPolygon, radarPolygon, flavorAxes, loadRecommendationsWithReasons, isLoadingRecommendations, isLoadingRecommendations, isLoadingRecommendations, hasLoadedReasons, recommendationError, recommendationError, loadRecommendations, recommendations, recommendations, formatSimilarityPercent, radarPoint, radarPoint,];
             }
             __VLS_asFunctionalElement1(__VLS_intrinsics.polygon)({
                 ...{ class: "radar-fill" },
-                points: (__VLS_ctx.radarPolygon(recommendation.flavor)),
+                points: (__VLS_ctx.radarPolygon(recommendation.flavor, 1, 160)),
             });
             /** @type {__VLS_StyleScopedClasses['radar-fill']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.text, __VLS_intrinsics.text)({
+                ...{ class: "radar-label radar-label-top" },
+                x: "90",
+                y: "14",
+            });
+            /** @type {__VLS_StyleScopedClasses['radar-label']} */ ;
+            /** @type {__VLS_StyleScopedClasses['radar-label-top']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.text, __VLS_intrinsics.text)({
+                ...{ class: "radar-label radar-label-upper-right" },
+                x: "170",
+                y: "56",
+            });
+            /** @type {__VLS_StyleScopedClasses['radar-label']} */ ;
+            /** @type {__VLS_StyleScopedClasses['radar-label-upper-right']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.text, __VLS_intrinsics.text)({
+                ...{ class: "radar-label radar-label-lower-right" },
+                x: "170",
+                y: "122",
+            });
+            /** @type {__VLS_StyleScopedClasses['radar-label']} */ ;
+            /** @type {__VLS_StyleScopedClasses['radar-label-lower-right']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.text, __VLS_intrinsics.text)({
+                ...{ class: "radar-label radar-label-bottom" },
+                x: "90",
+                y: "174",
+            });
+            /** @type {__VLS_StyleScopedClasses['radar-label']} */ ;
+            /** @type {__VLS_StyleScopedClasses['radar-label-bottom']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.text, __VLS_intrinsics.text)({
+                ...{ class: "radar-label radar-label-lower-left" },
+                x: "10",
+                y: "122",
+            });
+            /** @type {__VLS_StyleScopedClasses['radar-label']} */ ;
+            /** @type {__VLS_StyleScopedClasses['radar-label-lower-left']} */ ;
+            __VLS_asFunctionalElement1(__VLS_intrinsics.text, __VLS_intrinsics.text)({
+                ...{ class: "radar-label radar-label-upper-left" },
+                x: "10",
+                y: "56",
+            });
+            /** @type {__VLS_StyleScopedClasses['radar-label']} */ ;
+            /** @type {__VLS_StyleScopedClasses['radar-label-upper-left']} */ ;
             __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
                 ...{ class: "flavor-values compact" },
             });
@@ -903,38 +1015,38 @@ if (__VLS_ctx.detail) {
                 /** @type {__VLS_StyleScopedClasses['recommendation-reason']} */ ;
                 (recommendation.reason);
             }
-            let __VLS_30;
+            let __VLS_41;
             /** @ts-ignore @type { | typeof __VLS_components.RouterLink | typeof __VLS_components.RouterLink} */
             RouterLink;
             // @ts-ignore
-            const __VLS_31 = __VLS_asFunctionalComponent1(__VLS_30, new __VLS_30({
+            const __VLS_42 = __VLS_asFunctionalComponent1(__VLS_41, new __VLS_41({
                 ...{ class: "record-recommendation-button" },
-                to: (`/drinks/new?sakeId=${encodeURIComponent(recommendation.sakeId)}`),
+                to: (`/sakes/${encodeURIComponent(recommendation.sakeId)}`),
             }));
-            const __VLS_32 = __VLS_31({
+            const __VLS_43 = __VLS_42({
                 ...{ class: "record-recommendation-button" },
-                to: (`/drinks/new?sakeId=${encodeURIComponent(recommendation.sakeId)}`),
-            }, ...__VLS_functionalComponentArgsRest(__VLS_31));
+                to: (`/sakes/${encodeURIComponent(recommendation.sakeId)}`),
+            }, ...__VLS_functionalComponentArgsRest(__VLS_42));
             /** @type {__VLS_StyleScopedClasses['record-recommendation-button']} */ ;
-            const { default: __VLS_35 } = __VLS_33.slots;
+            const { default: __VLS_46 } = __VLS_44.slots;
             // @ts-ignore
             [];
-            var __VLS_33;
+            var __VLS_44;
             // @ts-ignore
             [];
         }
     }
     if (!__VLS_ctx.isLoadingRecommendations && !__VLS_ctx.recommendationError && __VLS_ctx.recommendations.length === 0) {
-        const __VLS_36 = EmptyState;
+        const __VLS_47 = EmptyState;
         // @ts-ignore
-        const __VLS_37 = __VLS_asFunctionalComponent1(__VLS_36, new __VLS_36({
+        const __VLS_48 = __VLS_asFunctionalComponent1(__VLS_47, new __VLS_47({
             title: "おすすめ候補はまだありません。",
             message: "フレーバーデータが増えると、近い味わいのお酒を表示できます。",
         }));
-        const __VLS_38 = __VLS_37({
+        const __VLS_49 = __VLS_48({
             title: "おすすめ候補はまだありません。",
             message: "フレーバーデータが増えると、近い味わいのお酒を表示できます。",
-        }, ...__VLS_functionalComponentArgsRest(__VLS_37));
+        }, ...__VLS_functionalComponentArgsRest(__VLS_48));
     }
 }
 if (__VLS_ctx.editForm) {

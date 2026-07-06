@@ -23,6 +23,7 @@ import {
   getRecommendations,
   getSakeDetail,
 } from "../api/sakeApi";
+import { ApiClientError } from "../api/client";
 import EmptyState from "../components/common/EmptyState.vue";
 import ErrorMessage from "../components/common/ErrorMessage.vue";
 import LoadingState from "../components/common/LoadingState.vue";
@@ -71,6 +72,9 @@ const editForm = ref<{
 const errorMessage = ref<string | null>(null);
 
 const sakeId = computed(() => String(route.params.sakeId ?? ""));
+const hasDrinkRecords = computed(
+  () => (detail.value?.records.length ?? 0) > 0,
+);
 
 watch(
   () => detail.value?.latestImageUrl,
@@ -153,6 +157,15 @@ async function loadRecommendations(withReason = false) {
     hasLoadedReasons.value = withReason;
   } catch (error) {
     console.error(error);
+    if (
+      error instanceof ApiClientError &&
+      (error.status === 404 || error.status === 422)
+    ) {
+      recommendations.value = [];
+      hasLoadedReasons.value = withReason;
+      return;
+    }
+
     recommendationError.value = "おすすめ候補を取得できませんでした。";
   } finally {
     isLoadingRecommendations.value = false;
@@ -452,6 +465,12 @@ function formatFlavor(value: number | undefined) {
   return Math.round(normalizedFlavorValue(value) * 100);
 }
 
+function formatSimilarityPercent(similarity: number) {
+  const percent = Math.max(0, Math.min(99.9, similarity * 100));
+
+  return `${percent.toFixed(1)}%`;
+}
+
 function radarPoint(index: number, value: number, size = 220): string {
   const center = size / 2;
   const radius = size * 0.36 * normalizedFlavorValue(value);
@@ -460,12 +479,16 @@ function radarPoint(index: number, value: number, size = 220): string {
   return `${center + Math.cos(angle) * radius},${center + Math.sin(angle) * radius}`;
 }
 
-function radarPolygon(flavor?: FlavorProfile, fallbackValue = 1): string {
+function radarPolygon(
+  flavor?: FlavorProfile,
+  fallbackValue = 1,
+  size = 220,
+): string {
   const values = flavor
     ? flavorAxes.map((axis) => flavor[axis.key])
     : flavorAxes.map(() => fallbackValue);
 
-  return values.map((value, index) => radarPoint(index, value)).join(" ");
+  return values.map((value, index) => radarPoint(index, value, size)).join(" ");
 }
 
 function radarAxisEnd(index: number): string {
@@ -554,6 +577,13 @@ watch(
           </dl>
 
           <p v-if="detail.latestMemo" class="memo">{{ detail.latestMemo }}</p>
+          <RouterLink
+            v-if="!hasDrinkRecords"
+            class="record-recommendation-button"
+            :to="`/drinks/new?sakeId=${encodeURIComponent(detail.sakeId)}`"
+          >
+            このお酒を記録する
+          </RouterLink>
         </div>
       </section>
 
@@ -603,7 +633,7 @@ watch(
           <h2>過去の飲酒記録</h2>
         </div>
 
-        <ul class="record-list">
+        <ul v-if="hasDrinkRecords" class="record-list">
           <li v-for="record in detail.records" :key="record.actionKey">
             <div class="record-header">
               <div>
@@ -633,6 +663,13 @@ watch(
             <p v-else class="muted">メモなし</p>
           </li>
         </ul>
+        <EmptyState
+          v-else
+          title="まだ飲酒記録がありません。"
+          message="おすすめや検索から見ている銘柄です。飲んだら最初の記録を残しましょう。"
+          action-label="このお酒を記録する"
+          :action-to="`/drinks/new?sakeId=${encodeURIComponent(detail.sakeId)}`"
+        />
       </section>
 
       <section class="recommendations-section">
@@ -675,23 +712,31 @@ watch(
                   {{ recommendation.detail.breweryName }}
                 </p>
               </div>
-              <strong>{{ Math.round(recommendation.similarity * 100) }}%</strong>
+              <strong>{{ formatSimilarityPercent(recommendation.similarity) }}</strong>
             </div>
 
             <div class="recommendation-body">
-              <svg class="recommendation-radar" viewBox="0 0 150 150" aria-hidden="true">
-                <polygon class="radar-grid radar-grid-outer" :points="radarPolygon()" />
-                <polygon class="radar-grid radar-grid-inner" :points="radarPolygon(undefined, 0.5)" />
-                <line
-                  v-for="(_, index) in flavorAxes"
-                  :key="index"
-                  class="radar-axis"
-                  x1="75"
-                  y1="75"
-                  :x2="radarPoint(index, 1, 150).split(',')[0]"
-                  :y2="radarPoint(index, 1, 150).split(',')[1]"
-                />
-                <polygon class="radar-fill" :points="radarPolygon(recommendation.flavor)" />
+              <svg class="recommendation-radar" viewBox="0 0 180 180" aria-hidden="true">
+                <g transform="translate(10 10)">
+                  <polygon class="radar-grid radar-grid-outer" :points="radarPolygon(undefined, 1, 160)" />
+                  <polygon class="radar-grid radar-grid-inner" :points="radarPolygon(undefined, 0.5, 160)" />
+                  <line
+                    v-for="(_, index) in flavorAxes"
+                    :key="index"
+                    class="radar-axis"
+                    x1="80"
+                    y1="80"
+                    :x2="radarPoint(index, 1, 160).split(',')[0]"
+                    :y2="radarPoint(index, 1, 160).split(',')[1]"
+                  />
+                  <polygon class="radar-fill" :points="radarPolygon(recommendation.flavor, 1, 160)" />
+                </g>
+                <text class="radar-label radar-label-top" x="90" y="14">華やか</text>
+                <text class="radar-label radar-label-upper-right" x="170" y="56">芳醇</text>
+                <text class="radar-label radar-label-lower-right" x="170" y="122">重厚</text>
+                <text class="radar-label radar-label-bottom" x="90" y="174">穏やか</text>
+                <text class="radar-label radar-label-lower-left" x="10" y="122">ドライ</text>
+                <text class="radar-label radar-label-upper-left" x="10" y="56">軽快</text>
               </svg>
 
               <div class="flavor-values compact">
@@ -708,9 +753,9 @@ watch(
 
             <RouterLink
               class="record-recommendation-button"
-              :to="`/drinks/new?sakeId=${encodeURIComponent(recommendation.sakeId)}`"
+              :to="`/sakes/${encodeURIComponent(recommendation.sakeId)}`"
             >
-              記録する
+              詳細を見る
             </RouterLink>
           </article>
         </div>
@@ -818,7 +863,7 @@ watch(
 }
 
 .back-link {
-  color: #23543a;
+  color: var(--color-primary);
   font-weight: 700;
   text-decoration: none;
 }
@@ -829,11 +874,11 @@ watch(
 }
 
 .status {
-  color: #657064;
+  color: var(--color-text-muted);
 }
 
 .error-message {
-  color: #b23b2f;
+  color: var(--color-danger);
 }
 
 .sample-notice {
@@ -852,10 +897,10 @@ watch(
 .recommendations-section {
   background:
     linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, #dfe7dc, #aebbac) border-box;
+    linear-gradient(135deg, var(--color-border), var(--color-border-strong)) border-box;
   border: 1px solid transparent;
-  border-radius: 20px;
-  box-shadow: 0 12px 30px rgb(29 49 34 / 7%);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
 }
 
 .hero-section {
@@ -877,8 +922,8 @@ watch(
 
 .main-image,
 .image-placeholder {
-  border: 1px solid #dbe4d8;
-  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   height: 360px;
   width: 100%;
 }
@@ -891,7 +936,7 @@ watch(
 
 .image-placeholder {
   align-items: center;
-  background: linear-gradient(180deg, #f3f6f1, #e8eee5);
+  background: linear-gradient(180deg, #f7f0e1, #ece1cd);
   color: #657064;
   display: grid;
   gap: 10px;
@@ -903,7 +948,7 @@ watch(
   align-items: center;
   background: #fff;
   border-radius: 999px;
-  color: #173f2b;
+  color: var(--color-primary-dark);
   display: flex;
   font-size: 1.2rem;
   font-weight: 800;
@@ -935,14 +980,14 @@ dd {
 }
 
 h1 {
-  color: #101711;
+  color: var(--color-text);
   font-size: clamp(1.6rem, 3vw, 2.4rem);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 h2 {
-  color: #101711;
+  color: var(--color-text);
   font-size: 1.05rem;
 }
 
@@ -950,7 +995,7 @@ h2 {
 .memo,
 .muted,
 .missing-flavor span {
-  color: #657064;
+  color: var(--color-text-muted);
 }
 
 .brewery {
@@ -958,9 +1003,9 @@ h2 {
 }
 
 .favorite-button {
-  background: #f7faf5;
-  border: 1px solid #dbe4d8;
-  border-radius: 999px;
+  background: var(--color-surface-green);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
   color: #bbc2b9;
   cursor: pointer;
   flex: 0 0 auto;
@@ -972,7 +1017,7 @@ h2 {
 }
 
 .favorite-button.active {
-  color: #b88900;
+  color: #a8701a;
 }
 
 .favorite-button:disabled {
@@ -987,25 +1032,25 @@ h2 {
 }
 
 .summary-grid div {
-  background: #f7faf5;
-  border-radius: 14px;
+  background: var(--color-surface-green);
+  border-radius: var(--radius-md);
   padding: 12px;
 }
 
 .summary-grid dt {
-  color: #657064;
+  color: var(--color-text-muted);
   font-size: 0.78rem;
   margin-bottom: 4px;
 }
 
 .summary-grid dd {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-weight: 800;
 }
 
 .memo {
   background: #fbfcfa;
-  border-left: 4px solid #c9ff8b;
+  border-left: 4px solid var(--color-accent);
   border-radius: 10px;
   line-height: 1.8;
   padding: 12px 14px;
@@ -1039,13 +1084,13 @@ h2 {
 }
 
 .radar-grid {
-  fill: #f8faf6;
-  stroke: #9caf98;
+  fill: #fbf7ee;
+  stroke: #b7a98d;
   stroke-width: 1;
 }
 
 .radar-grid-outer {
-  stroke: #1b241d;
+  stroke: var(--color-primary-dark);
   stroke-width: 1.3;
 }
 
@@ -1055,19 +1100,19 @@ h2 {
 }
 
 .radar-axis {
-  stroke: #d3ddd0;
+  stroke: #ded2bd;
   stroke-width: 1;
 }
 
 .radar-fill {
-  fill: rgb(201 255 139 / 55%);
-  stroke: #3f7a4d;
+  fill: rgb(199 154 69 / 32%);
+  stroke: #9b6d25;
   stroke-linejoin: round;
   stroke-width: 2;
 }
 
 .radar-label {
-  fill: #48604d;
+  fill: var(--color-primary);
   font-size: 11px;
   font-weight: 800;
   paint-order: stroke;
@@ -1131,7 +1176,7 @@ h2 {
 }
 
 .missing-flavor strong {
-  color: #173f2b;
+  color: var(--color-primary-dark);
 }
 
 .record-list {
@@ -1211,7 +1256,7 @@ h2 {
 
 .edit-modal {
   background: #fff;
-  border: 1px solid #dbe4d8;
+  border: 1px solid var(--color-border);
   border-radius: 18px;
   box-shadow: 0 18px 50px rgb(29 49 34 / 20%);
   display: grid;
@@ -1246,9 +1291,9 @@ h2 {
 }
 
 .modal-main-button {
-  background: #c9ff8b;
-  border: 1px solid #a8d871;
-  color: #173f2b;
+  background: var(--color-accent);
+  border: 1px solid #a97a2c;
+  color: var(--color-primary-dark);
 }
 
 .modal-main-button:disabled {
@@ -1262,16 +1307,16 @@ h2 {
 }
 
 .edit-modal label span {
-  color: #4f5f52;
+  color: var(--color-primary);
   font-size: 0.84rem;
   font-weight: 700;
 }
 
 .edit-modal input,
 .edit-modal textarea {
-  border: 1px solid #cbd9c7;
-  border-radius: 12px;
-  color: #1b241d;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
   font: inherit;
   padding: 10px 12px;
   width: 100%;
@@ -1293,16 +1338,16 @@ h2 {
 }
 
 .edit-image-preview span {
-  color: #4f5f52;
+  color: var(--color-primary);
   font-size: 0.84rem;
   font-weight: 700;
 }
 
 .edit-image-preview img,
 .edit-image-placeholder {
-  background: #f7faf5;
-  border: 1px solid #dbe4d8;
-  border-radius: 14px;
+  background: var(--color-surface-green);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   height: 160px;
   width: 100%;
 }
@@ -1314,7 +1359,7 @@ h2 {
 
 .edit-image-placeholder {
   align-items: center;
-  color: #657064;
+  color: var(--color-text-muted);
   display: flex;
   justify-content: center;
 }
@@ -1332,12 +1377,12 @@ h2 {
 }
 
 .record-list span {
-  color: #b88900;
+  color: #a8701a;
   font-weight: 800;
 }
 
 .record-list p {
-  color: #657064;
+  color: var(--color-text-muted);
   line-height: 1.7;
 }
 
@@ -1350,9 +1395,9 @@ h2 {
 }
 
 .reason-button {
-  background: #f7faf5;
-  border: 1px solid #cbd9c7;
-  color: #23543a;
+  background: var(--color-surface-green);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
   cursor: pointer;
   padding: 8px 13px;
 }
@@ -1364,17 +1409,19 @@ h2 {
 
 .recommendation-grid {
   display: grid;
-  gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
 .recommendation-card {
-  background: #fbfcfa;
-  border: 1px solid #e4ebe1;
-  border-radius: 16px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  container-type: inline-size;
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
+  overflow: hidden;
   padding: 16px;
 }
 
@@ -1386,7 +1433,7 @@ h2 {
 }
 
 .recommendation-head h3 {
-  color: #101711;
+  color: var(--color-text);
   font-size: 1rem;
   line-height: 1.35;
   margin: 0;
@@ -1394,52 +1441,69 @@ h2 {
 }
 
 .recommendation-head p {
-  color: #657064;
+  color: var(--color-text-muted);
   font-size: 0.82rem;
   margin-top: 4px;
 }
 
 .recommendation-head strong {
-  background: #eef6e9;
-  border-radius: 999px;
-  color: #23543a;
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-pill);
+  color: var(--color-primary);
   flex: 0 0 auto;
   font-size: 0.82rem;
   padding: 5px 9px;
 }
 
 .recommendation-body {
-  align-items: center;
+  align-items: start;
   display: grid;
-  gap: 12px;
-  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 16px;
+  grid-template-columns: minmax(168px, 3fr) minmax(116px, 2fr);
+  min-width: 0;
 }
 
 .recommendation-radar {
-  height: 130px;
-  overflow: visible;
-  width: 130px;
+  align-self: center;
+  height: 180px;
+  overflow: hidden;
+  width: min(100%, 180px);
 }
 
 .flavor-values.compact {
-  gap: 6px;
+  align-self: center;
+  gap: 7px;
   grid-template-columns: 1fr;
+  min-width: 0;
+}
+
+.flavor-values.compact .flavor-value {
+  grid-template-columns: minmax(48px, 1fr) 34px;
+  padding: 8px 10px;
+}
+
+.flavor-values.compact .flavor-value span {
+  font-size: 0.84rem;
+}
+
+.flavor-values.compact .flavor-value strong {
+  font-size: 0.84rem;
 }
 
 .recommendation-reason {
   background: #f6f9fb;
   border: 1px solid #d8e6f1;
-  border-radius: 12px;
-  color: #4f5f52;
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
   font-size: 0.86rem;
   line-height: 1.7;
   padding: 10px 12px;
 }
 
 .record-recommendation-button {
-  background: #c9ff8b;
-  border: 1px solid #a8d871;
-  color: #173f2b;
+  background: var(--color-accent);
+  border: 1px solid #a97a2c;
+  color: var(--color-primary-dark);
   justify-self: start;
   padding: 9px 14px;
 }
@@ -1462,6 +1526,24 @@ h2 {
 
   .recommendation-body {
     grid-template-columns: 1fr;
+  }
+
+  .recommendation-radar {
+    justify-self: center;
+  }
+}
+
+@container (max-width: 430px) {
+  .recommendation-body {
+    grid-template-columns: 1fr;
+  }
+
+  .recommendation-radar {
+    justify-self: center;
+  }
+
+  .flavor-values.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

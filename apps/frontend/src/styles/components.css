@@ -1,0 +1,96 @@
+@import "./variables.css";
+
+:where(.panel, .auth-card, .detail-shell > section, .sake-card, .app-card) {
+  border-color: var(--color-border);
+}
+
+:where(.panel, .auth-card, .app-card) {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+:where(.field) {
+  display: grid;
+  gap: 8px;
+}
+
+:where(.field span, label > span) {
+  color: var(--color-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  width: 100%;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--color-text);
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+:where(textarea) {
+  min-height: 108px;
+  padding-block: 12px;
+  resize: vertical;
+}
+
+:where(input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible) {
+  outline: 3px solid rgb(47 107 79 / 22%);
+  outline-offset: 2px;
+}
+
+:where(.primary-button, .secondary-button, .app-button, .text-button, .logout-button, .back-link, .manual-entry-button, .clear-image-button, .search-form button, .reason-button, .record-recommendation-button, .delete-record-button, .edit-record-button) {
+  align-items: center;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  font: inherit;
+  font-weight: 700;
+  justify-content: center;
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+:where(.primary-button, .app-button--primary, .search-form button) {
+  background: var(--color-primary-dark);
+  border: 1px solid var(--color-primary-dark);
+  color: #fff;
+}
+
+:where(.secondary-button, .app-button--secondary, .back-link, .manual-entry-button, .clear-image-button, .logout-button) {
+  background: #fff;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-primary-dark);
+}
+
+:where(.record-recommendation-button, .app-button--accent) {
+  background: var(--color-accent);
+  border: 1px solid #a97a2c;
+  color: var(--color-primary-dark);
+}
+
+:where(button:disabled, .is-disabled) {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+:where(.status, .sub-text, .muted, .brewery, .switch-text) {
+  color: var(--color-text-muted);
+}
+
+:where(.error-message) {
+  color: var(--color-danger);
+}
+
+@media (max-width: 640px) {
+  :where(.panel, .auth-card, .app-card) {
+    border-radius: 16px;
+  }
+}

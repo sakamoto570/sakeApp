@@ -21,7 +21,7 @@ withDefaults(
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #31533b;
+  color: var(--color-primary);
   font-size: 0.95rem;
 }
 
@@ -29,7 +29,7 @@ withDefaults(
   width: 18px;
   height: 18px;
   border: 2px solid #dcebdd;
-  border-top-color: #4d8f59;
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

@@ -1,6 +1,10 @@
 import type { MySakeDetailResponse } from "@sake-app/shared";
 
-import { getMySakeDetail as fetchMySakeDetail } from "../api/sakeApi";
+import { ApiClientError } from "../api/client";
+import {
+  getMySakeDetail as fetchMySakeDetail,
+  getSakeDetail,
+} from "../api/sakeApi";
 
 export type MySakeDetail = MySakeDetailResponse & {
   isSample?: boolean;
@@ -13,8 +17,29 @@ export async function getMySakeDetail(
     return await fetchMySakeDetail(sakeId);
   } catch (error) {
     console.error(error);
+
+    if (error instanceof ApiClientError && error.status === 404) {
+      return getCatalogSakeDetail(sakeId);
+    }
+
     return import.meta.env.DEV ? getSampleSakeDetail(sakeId) : undefined;
   }
+}
+
+async function getCatalogSakeDetail(
+  sakeId: string,
+): Promise<MySakeDetail | undefined> {
+  const detail = await getSakeDetail(sakeId);
+
+  return {
+    sakeId: detail.sakeId,
+    sakeName: detail.name,
+    breweryName: detail.breweryName,
+    flavor: detail.flavor,
+    isFavorite: false,
+    drinkCount: 0,
+    records: [],
+  };
 }
 
 function getSampleSakeDetail(sakeId: string): MySakeDetail | undefined {

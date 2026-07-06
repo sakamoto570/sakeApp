@@ -80,8 +80,8 @@ async function submitLogin() {
 
 .auth-card {
   background: #fff;
-  border: 1px solid #d8ddd7;
-  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   display: grid;
   gap: 18px;
   max-width: 420px;
@@ -100,13 +100,13 @@ p {
 }
 
 h1 {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-size: 1.35rem;
 }
 
 .heading p,
 .switch-text {
-  color: #657064;
+  color: var(--color-text-muted);
 }
 
 .field {
@@ -115,28 +115,28 @@ h1 {
 }
 
 .field span {
-  color: #385140;
+  color: var(--color-primary);
   font-size: 0.9rem;
   font-weight: 700;
 }
 
 .field input {
-  border: 1px solid #aebbac;
-  border-radius: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
   font: inherit;
   min-height: 46px;
   padding: 0 14px;
 }
 
 .error-message {
-  color: #b42318;
+  color: var(--color-danger);
   line-height: 1.6;
 }
 
 .primary-button {
-  background: #173f2b;
-  border: 1px solid #173f2b;
-  border-radius: 999px;
+  background: var(--color-primary-dark);
+  border: 1px solid var(--color-primary-dark);
+  border-radius: var(--radius-pill);
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -156,7 +156,7 @@ h1 {
 }
 
 .switch-text a {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-weight: 700;
 }
 </style>

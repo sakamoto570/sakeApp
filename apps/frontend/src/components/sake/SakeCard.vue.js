@@ -2,7 +2,11 @@ import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { createFavorite, deleteFavorite } from "../../api/favoriteApi";
 import { createImageViewUrl } from "../../api/imageApi";
-const props = defineProps();
+const props = withDefaults(defineProps(), {
+    to: undefined,
+    hideFavorite: false,
+    hideRating: false,
+});
 const emit = defineEmits();
 const flavorAxes = [
     { key: "fruity", label: "華やか" },
@@ -15,7 +19,7 @@ const flavorAxes = [
 const imageSrc = ref(null);
 const isFavoriteUpdating = ref(false);
 const hasFlavor = computed(() => Boolean(props.item.flavor));
-const detailPath = computed(() => `/sakes/${encodeURIComponent(props.item.sakeId)}`);
+const detailPath = computed(() => props.to ?? `/sakes/${encodeURIComponent(props.item.sakeId)}`);
 const cardClasses = computed(() => ({
     "has-image": Boolean(imageSrc.value),
     "has-flavor": hasFlavor.value,
@@ -83,6 +87,11 @@ function radarPolygon(flavor, fallbackValue = 1) {
 function radarAxisEnd(index) {
     return radarPoint(index, 1);
 }
+const __VLS_defaults = {
+    to: undefined,
+    hideFavorite: false,
+    hideRating: false,
+};
 const __VLS_ctx = {
     ...{},
     ...{},
@@ -168,17 +177,19 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
 /** @type {__VLS_StyleScopedClasses['title-row']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.h2, __VLS_intrinsics.h2)({});
 (__VLS_ctx.item.sakeName);
-__VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
-    ...{ onClick: (__VLS_ctx.toggleFavorite) },
-    type: "button",
-    ...{ class: "favorite-button" },
-    ...{ class: ({ active: __VLS_ctx.item.isFavorite }) },
-    disabled: (__VLS_ctx.isFavoriteUpdating),
-    'aria-label': (__VLS_ctx.item.isFavorite ? 'お気に入り解除' : 'お気に入り登録'),
-});
-/** @type {__VLS_StyleScopedClasses['favorite-button']} */ ;
-/** @type {__VLS_StyleScopedClasses['active']} */ ;
-(__VLS_ctx.item.isFavorite ? "★" : "☆");
+if (!__VLS_ctx.hideFavorite) {
+    __VLS_asFunctionalElement1(__VLS_intrinsics.button, __VLS_intrinsics.button)({
+        ...{ onClick: (__VLS_ctx.toggleFavorite) },
+        type: "button",
+        ...{ class: "favorite-button" },
+        ...{ class: ({ active: __VLS_ctx.item.isFavorite }) },
+        disabled: (__VLS_ctx.isFavoriteUpdating),
+        'aria-label': (__VLS_ctx.item.isFavorite ? 'お気に入り解除' : 'お気に入り登録'),
+    });
+    /** @type {__VLS_StyleScopedClasses['favorite-button']} */ ;
+    /** @type {__VLS_StyleScopedClasses['active']} */ ;
+    (__VLS_ctx.item.isFavorite ? "★" : "☆");
+}
 if (__VLS_ctx.item.breweryName) {
     __VLS_asFunctionalElement1(__VLS_intrinsics.p, __VLS_intrinsics.p)({
         ...{ class: "brewery" },
@@ -192,14 +203,14 @@ __VLS_asFunctionalElement1(__VLS_intrinsics.div, __VLS_intrinsics.div)({
 /** @type {__VLS_StyleScopedClasses['meta-row']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({});
 (__VLS_ctx.item.lastDrankAt);
-if (__VLS_ctx.item.rating) {
+if (!__VLS_ctx.hideRating && __VLS_ctx.item.rating) {
     __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({
         ...{ class: "rating" },
     });
     /** @type {__VLS_StyleScopedClasses['rating']} */ ;
     (__VLS_ctx.item.rating);
 }
-else {
+else if (!__VLS_ctx.hideRating) {
     __VLS_asFunctionalElement1(__VLS_intrinsics.span, __VLS_intrinsics.span)({
         ...{ class: "muted" },
     });
@@ -246,7 +257,7 @@ if (__VLS_ctx.item.flavor) {
         });
         /** @type {__VLS_StyleScopedClasses['radar-axis']} */ ;
         // @ts-ignore
-        [cardClasses, detailPath, item, item, item, item, item, item, item, item, item, item, item, item, item, item, imageSrc, imageSrc, toggleFavorite, isFavoriteUpdating, radarPolygon, radarPolygon, flavorAxes, radarAxisEnd, radarAxisEnd,];
+        [cardClasses, detailPath, item, item, item, item, item, item, item, item, item, item, item, item, item, item, imageSrc, imageSrc, hideFavorite, toggleFavorite, isFavoriteUpdating, hideRating, hideRating, radarPolygon, radarPolygon, flavorAxes, radarAxisEnd, radarAxisEnd,];
     }
     __VLS_asFunctionalElement1(__VLS_intrinsics.polygon)({
         ...{ class: "radar-fill" },
@@ -326,5 +337,6 @@ else {
 const __VLS_export = (await import('vue')).defineComponent({
     __typeEmits: {},
     __typeProps: {},
+    props: {},
 });
 export default {};

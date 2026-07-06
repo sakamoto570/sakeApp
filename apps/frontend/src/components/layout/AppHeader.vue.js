@@ -13,6 +13,8 @@ const __VLS_ctx = {
 let __VLS_components;
 let __VLS_intrinsics;
 let __VLS_directives;
+/** @type {__VLS_StyleScopedClasses['app-header']} */ ;
+/** @type {__VLS_StyleScopedClasses['auth-actions']} */ ;
 __VLS_asFunctionalElement1(__VLS_intrinsics.header, __VLS_intrinsics.header)({
     ...{ class: "app-header" },
 });

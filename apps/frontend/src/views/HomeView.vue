@@ -120,8 +120,6 @@ const demoRecommendations: SakeRecommendation[] = [
   },
 ];
 
-const recommendationNames = ["伯楽星", "鳳凰美田"];
-
 const mode = ref<HomeMode>("record");
 const mySakes = ref<MySakeItem[]>([]);
 const mySakeSearchQuery = ref("");
@@ -133,6 +131,7 @@ const searchQuery = ref("");
 const searchResults = ref<SakeSearchResult[]>([]);
 const selectedSake = ref<SakeDetailResponse | null>(null);
 const recommendations = ref<SakeRecommendation[]>([]);
+const recommendationCards = ref<MySakeItem[]>([]);
 const isLoadingMySakes = ref(false);
 const isSearching = ref(false);
 const isLoadingRecommendations = ref(false);
@@ -188,21 +187,65 @@ const filteredMySakes = computed(() => {
   });
 });
 
-const recommendationCards = computed<MySakeItem[]>(() =>
-  recommendations.value.map((recommendation, index) => ({
-    sakeId: recommendation.sakeId,
-    sakeName:
-      recommendationNames[index] ?? `sake #${recommendation.sakeId}`,
-    flavor: recommendation.flavor,
-    rating: Number(recommendation.similarity.toFixed(2)),
-    memo: "味わいが近い候補です。",
+const selectedSakeCard = computed<MySakeItem | null>(() => {
+  if (!selectedSake.value) {
+    return null;
+  }
+
+  return {
+    sakeId: selectedSake.value.sakeId,
+    sakeName: selectedSake.value.name,
+    breweryName: selectedSake.value.breweryName,
+    flavor: selectedSake.value.flavor,
+    memo: "詳細画面で味わいとAI理由つきのおすすめを確認できます。",
     isFavorite: false,
-    lastDrankAt: `類似度 ${recommendation.similarity.toFixed(2)}`,
-  })),
-);
+    lastDrankAt: "検索したお酒",
+  };
+});
 
 function setMode(nextMode: HomeMode) {
   mode.value = nextMode;
+}
+
+function formatSimilarityPercent(similarity: number) {
+  const percent = Math.max(0, Math.min(99.9, similarity * 100));
+
+  return `${percent.toFixed(1)}%`;
+}
+
+async function buildRecommendationCards(
+  candidates: SakeRecommendation[],
+): Promise<MySakeItem[]> {
+  const cards = await Promise.all(
+    candidates.map(async (recommendation) => {
+      try {
+        const detail = await getSakeDetail(recommendation.sakeId);
+
+        return {
+          sakeId: recommendation.sakeId,
+          sakeName: detail.name,
+          breweryName: detail.breweryName,
+          flavor: recommendation.flavor,
+          memo: recommendation.reason ?? "味わいが近い候補です。",
+          isFavorite: false,
+          lastDrankAt: `類似度 ${formatSimilarityPercent(recommendation.similarity)}`,
+        };
+      } catch (error) {
+        console.error(error);
+
+        return {
+          sakeId: recommendation.sakeId,
+          sakeName: `sake #${recommendation.sakeId}`,
+          flavor: recommendation.flavor,
+          memo: recommendation.reason ?? "味わいが近い候補です。",
+          isFavorite: false,
+          lastDrankAt: `類似度 ${formatSimilarityPercent(recommendation.similarity)}`,
+        };
+      }
+    }),
+  );
+
+  return cards;
 }
 
 async function loadMySakes() {
@@ -233,6 +276,7 @@ async function submitSearch() {
   searchNoticeMessage.value = null;
   selectedSake.value = null;
   recommendations.value = [];
+  recommendationCards.value = [];
 
   try {
     searchResults.value = await searchSakes(q);
@@ -250,19 +294,29 @@ async function selectSake(result: SakeSearchResult) {
   isLoadingRecommendations.value = true;
   searchNoticeMessage.value = null;
   recommendations.value = [];
+  recommendationCards.value = [];
 
   try {
-    selectedSake.value = await getSakeDetail(result.sakeId);
+    try {
+      selectedSake.value = await getSakeDetail(result.sakeId);
+    } catch (error) {
+      console.error(error);
+      selectedSake.value = {
+        sakeId: result.sakeId,
+        name: result.name,
+      };
+    }
+
     recommendations.value = await getRecommendations(result.sakeId);
+    recommendationCards.value = await buildRecommendationCards(
+      recommendations.value,
+    );
   } catch (error) {
     console.error(error);
-    selectedSake.value = {
-      sakeId: result.sakeId,
-      name: result.name,
-    };
-    recommendations.value = demoRecommendations;
+    recommendations.value = [];
+    recommendationCards.value = [];
     searchNoticeMessage.value =
-      "APIから詳細・推薦を取得できないため、サンプルを表示しています。";
+      "おすすめ候補を取得できませんでした。";
   } finally {
     isLoadingRecommendations.value = false;
   }
@@ -412,6 +466,31 @@ onMounted(() => {
       <LoadingState v-else-if="isSearching" message="銘柄を検索中..." />
 
       <section v-if="selectedSake" class="recommendation-block">
+        <div class="selected-sake-block">
+          <div class="section-heading">
+            <div>
+              <h2>選択中の日本酒</h2>
+              <p class="status">
+                詳細画面で、このお酒を起点にしたAI理由つきのおすすめを見られます。
+              </p>
+            </div>
+            <RouterLink
+              class="secondary-action compact"
+              :to="`/drinks/new?sakeId=${encodeURIComponent(selectedSake.sakeId)}`"
+            >
+              記録する
+            </RouterLink>
+          </div>
+
+          <SakeCard
+            v-if="selectedSakeCard"
+            :item="selectedSakeCard"
+            :to="`/sakes/${encodeURIComponent(selectedSake.sakeId)}`"
+            hide-favorite
+            hide-rating
+          />
+        </div>
+
         <div>
           <h2>近い風味の日本酒</h2>
           <p class="status">
@@ -429,6 +508,9 @@ onMounted(() => {
             v-for="sake in recommendationCards"
             :key="sake.sakeId"
             :item="sake"
+            :to="`/sakes/${encodeURIComponent(sake.sakeId)}`"
+            hide-favorite
+            hide-rating
             @favorite-changed="loadMySakes"
           />
         </div>
@@ -441,14 +523,14 @@ onMounted(() => {
 .home {
   display: grid;
   gap: 28px;
-  max-width: 1040px;
+  max-width: var(--page-max-width);
   min-width: 0;
 }
 
 .mode-switch {
-  background: #f4f7f1;
-  border: 1px solid #d8ddd7;
-  border-radius: 999px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
   display: inline-flex;
   gap: 4px;
   padding: 4px;
@@ -466,15 +548,15 @@ onMounted(() => {
 .mode-button {
   background: transparent;
   border: 0;
-  border-radius: 999px;
-  color: #385140;
+  border-radius: var(--radius-pill);
+  color: var(--color-primary);
   min-width: 108px;
   padding: 12px 20px;
 }
 
 .mode-button.active {
-  background: #c9ff8b;
-  color: #173f2b;
+  background: var(--color-accent);
+  color: var(--color-primary-dark);
   font-weight: 700;
 }
 
@@ -483,6 +565,7 @@ onMounted(() => {
   gap: 22px;
   justify-items: start;
   min-width: 0;
+  padding: 20px;
   width: 100%;
 }
 
@@ -500,13 +583,13 @@ p {
 
 h1,
 h2 {
-  color: #162018;
+  color: var(--color-text);
   font-size: 1rem;
   font-weight: 700;
 }
 
 .status {
-  color: #657064;
+  color: var(--color-text-muted);
 }
 
 .notice {
@@ -518,7 +601,7 @@ h2 {
 .text-button {
   background: transparent;
   border: 0;
-  color: #2d6a46;
+  color: var(--color-primary);
   padding: 4px 0;
 }
 
@@ -529,9 +612,9 @@ h2 {
 
 .list-controls {
   align-items: end;
-  background: #f7faf5;
-  border: 1px solid #dbe4d8;
-  border-radius: 16px;
+  background: var(--color-surface-green);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   display: grid;
   gap: 14px;
   grid-template-columns: minmax(220px, 1.2fr) minmax(200px, 0.8fr) minmax(260px, 1fr);
@@ -548,7 +631,7 @@ h2 {
 
 .search-control span,
 .sort-control span {
-  color: #4f5f52;
+  color: var(--color-primary);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -556,9 +639,9 @@ h2 {
 .search-control input,
 .sort-control select {
   background: #fff;
-  border: 1px solid #cbd9c7;
-  border-radius: 12px;
-  color: #1b241d;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
   font: inherit;
   min-height: 42px;
   min-width: 0;
@@ -576,7 +659,7 @@ h2 {
 
 .filter-controls label {
   align-items: center;
-  color: #385140;
+  color: var(--color-primary);
   display: inline-flex;
   gap: 6px;
   font-size: 0.88rem;
@@ -584,28 +667,45 @@ h2 {
 }
 
 .filter-controls input {
-  accent-color: #2d6a46;
+  accent-color: var(--color-primary);
 }
 
 .card-grid,
 .result-strip {
   display: grid;
   gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
   max-width: 100%;
   width: 100%;
+}
+
+.card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 320px));
+}
+
+.result-strip {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
 .secondary-action {
   align-items: center;
   background: #fff;
-  border: 1px solid #222;
-  border-radius: 12px;
-  color: #111;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-primary-dark);
   display: inline-flex;
   min-height: 56px;
   padding: 0 26px;
   text-decoration: none;
+}
+
+.secondary-action.compact {
+  border-color: #a97a2c;
+  background: var(--color-accent);
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  min-height: 42px;
+  padding: 0 18px;
 }
 
 .search-panel {
@@ -619,14 +719,14 @@ h2 {
 
 .search-form {
   align-items: center;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 10px;
+  grid-template-columns: minmax(240px, 360px) auto;
 }
 
 .search-form input {
-  border: 1px solid #aebbac;
-  border-radius: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
   font: inherit;
   min-height: 44px;
   min-width: min(280px, 70vw);
@@ -634,12 +734,13 @@ h2 {
 }
 
 .search-form button {
-  background: #173f2b;
-  border: 1px solid #173f2b;
-  border-radius: 10px;
+  background: var(--color-primary-dark);
+  border: 1px solid var(--color-primary-dark);
+  border-radius: var(--radius-sm);
   color: #fff;
   min-height: 44px;
   padding: 0 18px;
+  width: fit-content;
 }
 
 .search-form button:disabled {
@@ -649,8 +750,8 @@ h2 {
 
 .result-card {
   background: #fff;
-  border: 1px solid #d8ddd7;
-  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   display: grid;
   gap: 6px;
   min-height: 86px;
@@ -659,20 +760,25 @@ h2 {
 }
 
 .sake-name {
-  color: #101711;
+  color: var(--color-text);
   font-weight: 700;
 }
 
 .sub-text {
-  color: #657064;
+  color: var(--color-text-muted);
   font-size: 0.82rem;
 }
 
 .recommendation-block {
   display: grid;
-  gap: 18px;
+  gap: 22px;
   min-width: 0;
   width: 100%;
+}
+
+.selected-sake-block {
+  display: grid;
+  gap: 14px;
 }
 
 @media (max-width: 760px) {
@@ -689,7 +795,15 @@ h2 {
     width: 50%;
   }
 
+  .panel {
+    padding: 16px;
+  }
+
   .list-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .search-form {
     grid-template-columns: 1fr;
   }
 

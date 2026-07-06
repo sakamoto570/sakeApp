@@ -498,30 +498,30 @@ p {
 }
 
 h1 {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-size: 1.45rem;
 }
 
 h2 {
-  color: #162018;
+  color: var(--color-text);
   font-size: 1rem;
 }
 
 h3 {
-  color: #101711;
+  color: var(--color-text);
   font-size: 1.2rem;
 }
 
 .page-heading p,
 .status,
 .sub-text {
-  color: #657064;
+  color: var(--color-text-muted);
 }
 
 .panel {
   background: #fff;
-  border: 1px solid #d8ddd7;
-  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   display: grid;
   gap: 16px;
   padding: 20px;
@@ -546,7 +546,7 @@ h3 {
 }
 
 .field span {
-  color: #385140;
+  color: var(--color-primary);
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -554,8 +554,8 @@ h3 {
 input,
 select,
 textarea {
-  border: 1px solid #aebbac;
-  border-radius: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
   font: inherit;
   min-height: 44px;
   padding: 0 14px;
@@ -590,8 +590,8 @@ textarea {
 
 .search-form button,
 .primary-button {
-  background: #173f2b;
-  border: 1px solid #173f2b;
+  background: var(--color-primary-dark);
+  border: 1px solid var(--color-primary-dark);
   color: #fff;
   cursor: pointer;
 }
@@ -601,8 +601,8 @@ textarea {
 .back-link,
 .clear-image-button {
   background: #fff;
-  border: 1px solid #aebbac;
-  color: #173f2b;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-primary-dark);
   cursor: pointer;
 }
 
@@ -612,7 +612,7 @@ button:disabled {
 }
 
 .error-message {
-  color: #b42318;
+  color: var(--color-danger);
   line-height: 1.6;
 }
 
@@ -623,10 +623,10 @@ button:disabled {
 }
 
 .result-button {
-  background: #f8faf6;
-  border: 1px solid #d8ddd7;
-  border-radius: 12px;
-  color: #101711;
+  background: var(--color-surface-green);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
   cursor: pointer;
   display: grid;
   gap: 4px;
@@ -636,17 +636,17 @@ button:disabled {
 }
 
 .result-button.selected {
-  background: #efffda;
-  border-color: #89c45f;
+  background: #fff4d8;
+  border-color: #c79a45;
 }
 
 .selected-card {
   background:
     linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, #dfe7dc, #aebbac) border-box;
+    linear-gradient(135deg, var(--color-border), var(--color-border-strong)) border-box;
   border: 1px solid transparent;
-  border-radius: 18px;
-  box-shadow: 0 10px 28px rgb(29 49 34 / 7%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   display: grid;
   gap: 18px;
   overflow: hidden;
@@ -676,8 +676,8 @@ button:disabled {
 
 .bottle-thumb {
   align-items: center;
-  background: linear-gradient(180deg, #f3f6f1, #e8eee5);
-  border: 1px solid #dbe4d8;
+  background: linear-gradient(180deg, #f7f0e1, #ece1cd);
+  border: 1px solid var(--color-border);
   display: grid;
   justify-items: center;
   padding: 14px;
@@ -685,7 +685,7 @@ button:disabled {
 }
 
 .bottle-neck {
-  background: #28583a;
+  background: #24384f;
   border-radius: 5px 5px 2px 2px;
   height: 42px;
   margin-bottom: -8px;
@@ -693,7 +693,7 @@ button:disabled {
 }
 
 .bottle-body {
-  background: linear-gradient(90deg, #315f42, #598761 48%, #2d543d);
+  background: linear-gradient(90deg, #1f2a35, #3d536a 48%, #182530);
   border-radius: 12px 12px 16px 16px;
   height: 88px;
   width: 42px;
@@ -702,7 +702,7 @@ button:disabled {
 .bottle-label {
   background: #fff;
   border-radius: 8px;
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-weight: 700;
   left: 50%;
   padding: 5px 8px;
@@ -726,7 +726,7 @@ button:disabled {
 }
 
 .rating-preview {
-  color: #b88900;
+  color: #a8701a;
   font-weight: 700;
 }
 
@@ -770,13 +770,13 @@ button:disabled {
 }
 
 .radar-grid {
-  fill: #f8faf6;
-  stroke: #9caf98;
+  fill: #fbf7ee;
+  stroke: #b7a98d;
   stroke-width: 1;
 }
 
 .radar-grid-outer {
-  stroke: #1b241d;
+  stroke: var(--color-primary-dark);
   stroke-width: 1.2;
 }
 
@@ -786,19 +786,19 @@ button:disabled {
 }
 
 .radar-axis {
-  stroke: #d3ddd0;
+  stroke: #ded2bd;
   stroke-width: 1;
 }
 
 .radar-fill {
-  fill: rgb(201 255 139 / 55%);
-  stroke: #3f7a4d;
+  fill: rgb(199 154 69 / 32%);
+  stroke: #9b6d25;
   stroke-linejoin: round;
   stroke-width: 1.8;
 }
 
 .radar-label {
-  fill: #48604d;
+  fill: var(--color-primary);
   font-size: 8px;
   font-weight: 700;
   paint-order: stroke;
@@ -849,7 +849,7 @@ button:disabled {
 }
 
 .flavor-item strong {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-variant-numeric: tabular-nums;
 }
 
@@ -877,7 +877,7 @@ button:disabled {
 }
 
 .missing-flavor-section h4 {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-size: 0.95rem;
   margin: 0 0 4px;
 }

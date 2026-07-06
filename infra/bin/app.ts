@@ -4,6 +4,7 @@ import { ApiStack } from "../lib/api-stack.js";
 import { AuthStack } from "../lib/auth-stack.js";
 import { BatchStack } from "../lib/batch-stack.js";
 import { DatabaseStack } from "../lib/database-stack.js";
+import { FrontendStack } from "../lib/frontend-stack.js";
 import { PipelineStack } from "../lib/pipeline-stack.js";
 
 const app = new App();
@@ -86,6 +87,10 @@ new BatchStack(app, `${stage}-SakeAppBatch`, {
   stage,
   enableSchedule,
   sakeMasterTable: database.sakeMasterTable,
+});
+
+new FrontendStack(app, `${stage}-SakeAppFrontend`, {
+  stage,
 });
 
 if (enablePipeline) {

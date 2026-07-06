@@ -8,9 +8,19 @@ import { createImageViewUrl } from "../../api/imageApi";
 
 type FlavorKey = keyof FlavorProfile;
 
-const props = defineProps<{
-  item: MySakeItem;
-}>();
+const props = withDefaults(
+  defineProps<{
+    item: MySakeItem;
+    to?: string;
+    hideFavorite?: boolean;
+    hideRating?: boolean;
+  }>(),
+  {
+    to: undefined,
+    hideFavorite: false,
+    hideRating: false,
+  },
+);
 
 const emit = defineEmits<{
   favoriteChanged: [];
@@ -30,7 +40,7 @@ const isFavoriteUpdating = ref(false);
 
 const hasFlavor = computed(() => Boolean(props.item.flavor));
 const detailPath = computed(
-  () => `/sakes/${encodeURIComponent(props.item.sakeId)}`,
+  () => props.to ?? `/sakes/${encodeURIComponent(props.item.sakeId)}`,
 );
 const cardClasses = computed(() => ({
   "has-image": Boolean(imageSrc.value),
@@ -142,6 +152,7 @@ function radarAxisEnd(index: number): string {
         <div class="title-row">
           <h2>{{ item.sakeName }}</h2>
           <button
+            v-if="!hideFavorite"
             type="button"
             class="favorite-button"
             :class="{ active: item.isFavorite }"
@@ -157,8 +168,8 @@ function radarAxisEnd(index: number): string {
 
         <div class="meta-row">
           <span>{{ item.lastDrankAt }}</span>
-          <span v-if="item.rating" class="rating">★ {{ item.rating }}</span>
-          <span v-else class="muted">未評価</span>
+          <span v-if="!hideRating && item.rating" class="rating">★ {{ item.rating }}</span>
+          <span v-else-if="!hideRating" class="muted">未評価</span>
         </div>
 
         <p v-if="item.memo" class="memo">{{ item.memo }}</p>
@@ -208,10 +219,10 @@ function radarAxisEnd(index: number): string {
 .sake-card {
   background:
     linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, #dfe7dc, #aebbac) border-box;
+    linear-gradient(135deg, var(--color-border), var(--color-border-strong)) border-box;
   border: 1px solid transparent;
-  border-radius: 18px;
-  box-shadow: 0 10px 28px rgb(29 49 34 / 7%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   display: grid;
   gap: 16px;
   min-width: 0;
@@ -223,12 +234,12 @@ function radarAxisEnd(index: number): string {
 }
 
 .sake-card:hover {
-  box-shadow: 0 14px 30px rgb(29 49 34 / 12%);
+  box-shadow: var(--shadow-card-hover);
   transform: translateY(-2px);
 }
 
 .card-link {
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   inset: 0;
   position: absolute;
   z-index: 1;
@@ -241,7 +252,7 @@ function radarAxisEnd(index: number): string {
 }
 
 .image-link {
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   display: block;
   overflow: hidden;
   text-decoration: none;
@@ -249,8 +260,8 @@ function radarAxisEnd(index: number): string {
 
 .label-image,
 .image-placeholder {
-  border: 1px solid #dbe4d8;
-  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   height: 142px;
   width: 112px;
 }
@@ -262,8 +273,8 @@ function radarAxisEnd(index: number): string {
 
 .image-placeholder {
   align-items: center;
-  background: linear-gradient(180deg, #f3f6f1, #e8eee5);
-  color: #657064;
+  background: linear-gradient(180deg, #f7f0e1, #ece1cd);
+  color: var(--color-text-muted);
   display: grid;
   font-size: 0.8rem;
   gap: 6px;
@@ -274,8 +285,8 @@ function radarAxisEnd(index: number): string {
 .placeholder-icon {
   align-items: center;
   background: #fff;
-  border-radius: 999px;
-  color: #173f2b;
+  border-radius: var(--radius-pill);
+  color: var(--color-primary-dark);
   display: flex;
   font-weight: 800;
   height: 38px;
@@ -303,7 +314,7 @@ function radarAxisEnd(index: number): string {
 }
 
 h2 {
-  color: #101711;
+  color: var(--color-text);
   font-size: 1.08rem;
   line-height: 1.35;
   margin: 0;
@@ -318,7 +329,7 @@ p {
 .memo,
 .muted,
 .missing-flavor span {
-  color: #657064;
+  color: var(--color-text-muted);
 }
 
 .brewery,
@@ -330,7 +341,7 @@ p {
 
 .meta-row {
   align-items: center;
-  color: #657064;
+  color: var(--color-text-muted);
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -338,7 +349,7 @@ p {
 
 .rating,
 .favorite-button.active {
-  color: #b88900;
+  color: #a8701a;
 }
 
 .favorite-button {
@@ -362,7 +373,7 @@ p {
 }
 
 .flavor-row {
-  border-top: 1px solid #e4ebe1;
+  border-top: 1px solid var(--color-border);
   display: grid;
   gap: 14px;
   grid-template-columns: 150px minmax(0, 1fr);
@@ -376,13 +387,13 @@ p {
 }
 
 .radar-grid {
-  fill: #f8faf6;
-  stroke: #9caf98;
+  fill: #fbf7ee;
+  stroke: #b7a98d;
   stroke-width: 1;
 }
 
 .radar-grid-outer {
-  stroke: #1b241d;
+  stroke: var(--color-primary-dark);
   stroke-width: 1.2;
 }
 
@@ -392,19 +403,19 @@ p {
 }
 
 .radar-axis {
-  stroke: #d3ddd0;
+  stroke: #ded2bd;
   stroke-width: 1;
 }
 
 .radar-fill {
-  fill: rgb(201 255 139 / 55%);
-  stroke: #3f7a4d;
+  fill: rgb(199 154 69 / 32%);
+  stroke: #9b6d25;
   stroke-linejoin: round;
   stroke-width: 1.8;
 }
 
 .radar-label {
-  fill: #48604d;
+  fill: var(--color-primary);
   font-size: 8px;
   font-weight: 700;
   paint-order: stroke;
@@ -438,8 +449,8 @@ p {
 
 .flavor-value {
   align-items: center;
-  background: #f4f7f1;
-  border-radius: 999px;
+  background: var(--color-surface-green);
+  border-radius: var(--radius-pill);
   display: grid;
   gap: 8px;
   grid-template-columns: minmax(44px, 1fr) 34px;
@@ -448,7 +459,7 @@ p {
 }
 
 .flavor-value span {
-  color: #4f5f52;
+  color: var(--color-primary);
   font-size: 0.78rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -456,7 +467,7 @@ p {
 }
 
 .flavor-value strong {
-  color: #1f4d33;
+  color: var(--color-primary-dark);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -465,14 +476,14 @@ p {
 .missing-flavor {
   background: #f6f9fb;
   border: 1px solid #d8e6f1;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   display: grid;
   gap: 4px;
   padding: 14px;
 }
 
 .missing-flavor strong {
-  color: #173f2b;
+  color: var(--color-primary-dark);
   font-size: 0.92rem;
 }
 
