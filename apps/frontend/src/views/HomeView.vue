@@ -638,15 +638,19 @@ h2 {
 
 .search-control input,
 .sort-control select {
-  background: #fff;
+  background-color: #fff;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   color: var(--color-text);
   font: inherit;
   min-height: 42px;
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 14px;
   width: 100%;
+}
+
+.sort-control select {
+  padding-right: 44px;
 }
 
 .filter-controls {
