@@ -427,7 +427,7 @@ onMounted(() => {
         />
       </div>
 
-      <RouterLink class="secondary-action" to="/drinks/new">
+      <RouterLink v-if="mySakes.length > 0" class="secondary-action" to="/drinks/new">
         新規記録
       </RouterLink>
     </section>

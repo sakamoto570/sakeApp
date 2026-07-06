@@ -865,6 +865,9 @@ watch(
 .back-link {
   color: var(--color-primary);
   font-weight: 700;
+  min-height: 38px;
+  min-width: 86px;
+  padding: 0 18px;
   text-decoration: none;
 }
 

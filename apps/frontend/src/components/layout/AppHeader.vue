@@ -16,12 +16,6 @@ async function logout() {
   <header class="app-header">
     <RouterLink class="brand" to="/">日本酒レコメンド</RouterLink>
 
-    <nav v-if="authStore.isAuthenticated">
-      <RouterLink to="/drinks/new">新規記録</RouterLink>
-      <RouterLink to="/favorites">お気に入り</RouterLink>
-      <RouterLink to="/drinks">飲酒記録</RouterLink>
-    </nav>
-
     <div v-if="authStore.isAuthenticated" class="auth-actions">
       <span v-if="authStore.userEmail" class="user-email">
         {{ authStore.userEmail }}
@@ -55,22 +49,11 @@ async function logout() {
   text-decoration: none;
 }
 
-nav,
 .auth-actions {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-nav a {
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
-nav a.router-link-active {
-  color: var(--color-primary-dark);
-  font-weight: 700;
 }
 
 .user-email {
@@ -89,7 +72,6 @@ nav a.router-link-active {
     align-items: flex-start;
   }
 
-  nav,
   .auth-actions {
     width: 100%;
   }
