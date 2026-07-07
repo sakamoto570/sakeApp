@@ -1536,17 +1536,16 @@ h2 {
 }
 
 .recommendation-reason {
-  background: #f8fbfd;
+  background: #fbfdff;
   border: 1px solid #d8e6f1;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   color: var(--color-primary-dark);
-  display: -webkit-box;
+  display: block;
   font-size: 0.82rem;
-  line-height: 1.65;
-  overflow: hidden;
-  padding: 10px 12px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  line-height: 1.75;
+  margin: 2px 0 0;
+  overflow: visible;
+  padding: 13px 14px 14px;
 }
 
 .ai-reason-panel {
