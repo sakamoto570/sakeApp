@@ -264,7 +264,7 @@ async function buildRecommendationCards(
           sakeName: detail.name,
           breweryName: detail.breweryName,
           flavor: recommendation.flavor,
-          memo: recommendation.reason ?? "味わいが近い候補です。",
+          memo: recommendation.reason,
           isFavorite: false,
           lastDrankAt: `類似度 ${formatSimilarityPercent(recommendation.similarity)}`,
         };
@@ -275,7 +275,7 @@ async function buildRecommendationCards(
           sakeId: recommendation.sakeId,
           sakeName: `sake #${recommendation.sakeId}`,
           flavor: recommendation.flavor,
-          memo: recommendation.reason ?? "味わいが近い候補です。",
+          memo: recommendation.reason,
           isFavorite: false,
           lastDrankAt: `類似度 ${formatSimilarityPercent(recommendation.similarity)}`,
         };
@@ -597,6 +597,7 @@ onMounted(() => {
             :item="sake"
             :to="`/sakes/${encodeURIComponent(sake.sakeId)}`"
             hide-favorite
+            hide-image
             hide-rating
             @favorite-changed="loadMySakes"
           />
@@ -1077,34 +1078,41 @@ h2 {
 }
 
 .result-card {
-  align-items: center;
+  align-items: start;
   background: #fff;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  display: grid;
-  gap: 4px;
-  grid-template-columns: auto 1fr;
-  min-height: 58px;
-  padding: 10px 14px;
+  display: block;
+  min-height: 46px;
+  padding: 7px 12px 7px 24px;
+  position: relative;
   text-align: left;
 }
 
 .result-card::before {
-  align-self: center;
   color: #9a6a24;
   content: "›";
-  font-size: 1.4rem;
+  font-size: 1.15rem;
+  left: 10px;
   line-height: 1;
+  position: absolute;
+  top: 9px;
 }
 
 .sake-name {
   color: var(--color-text);
+  display: block;
   font-weight: 700;
 }
 
 .sub-text {
   color: var(--color-text-muted);
+  display: block;
   font-size: 0.82rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .recommendation-block {

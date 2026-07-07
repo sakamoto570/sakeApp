@@ -14,11 +14,13 @@ const props = withDefaults(
     to?: string;
     hideFavorite?: boolean;
     hideRating?: boolean;
+    hideImage?: boolean;
   }>(),
   {
     to: undefined,
     hideFavorite: false,
     hideRating: false,
+    hideImage: false,
   },
 );
 
@@ -46,6 +48,7 @@ const cardClasses = computed(() => ({
   "has-image": Boolean(imageSrc.value),
   "has-flavor": hasFlavor.value,
   "no-flavor": !hasFlavor.value,
+  "hide-image": props.hideImage,
 }));
 
 watch(
@@ -53,7 +56,7 @@ watch(
   async (imageUrl) => {
     imageSrc.value = null;
 
-    if (!imageUrl) {
+    if (!imageUrl || props.hideImage) {
       return;
     }
 
@@ -135,7 +138,7 @@ function radarAxisEnd(index: number): string {
       :aria-label="`${item.sakeName} の詳細を見る`"
     />
     <div class="top-row">
-      <div class="image-link">
+      <div v-if="!hideImage" class="image-link">
         <img
           v-if="imageSrc"
           class="label-image"
@@ -249,6 +252,23 @@ function radarAxisEnd(index: number): string {
   display: grid;
   gap: 16px;
   grid-template-columns: 112px minmax(0, 1fr);
+}
+
+.hide-image .top-row {
+  grid-template-columns: 1fr;
+}
+
+.hide-image .summary {
+  gap: 6px;
+}
+
+.hide-image .meta-row {
+  color: #8a651f;
+  font-weight: 700;
+}
+
+.hide-image .memo {
+  margin-top: 2px;
 }
 
 .image-link {
