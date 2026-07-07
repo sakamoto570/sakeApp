@@ -523,6 +523,13 @@ onMounted(() => {
               </p>
             </div>
             <RouterLink
+              class="selected-detail-link"
+              :to="`/sakes/${encodeURIComponent(selectedSake.sakeId)}`"
+            >
+              詳細を見る
+              <span aria-hidden="true">›</span>
+            </RouterLink>
+            <RouterLink
               class="secondary-action compact"
               :to="`/drinks/new?sakeId=${encodeURIComponent(selectedSake.sakeId)}`"
             >
@@ -1187,12 +1194,38 @@ h2 {
   display: none;
 }
 
+.selected-detail-link {
+  align-items: center;
+  color: var(--color-text);
+  display: inline-flex;
+  font-size: 0.88rem;
+  gap: 4px;
+  margin-left: auto;
+  min-height: 34px;
+  padding: 0 2px;
+  position: relative;
+  text-decoration: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.selected-detail-link span {
+  color: #9a6a24;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.selected-detail-link:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .selected-sake-block .secondary-action.compact {
   background: #fffdf8;
   border: 1px solid #d9ab5a;
   box-shadow: 0 4px 12px rgb(109 72 17 / 8%);
   color: var(--color-text);
-  margin-left: auto;
   min-width: 132px;
 }
 

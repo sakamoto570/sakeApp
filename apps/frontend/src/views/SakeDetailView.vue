@@ -75,6 +75,9 @@ const sakeId = computed(() => String(route.params.sakeId ?? ""));
 const hasDrinkRecords = computed(
   () => (detail.value?.records.length ?? 0) > 0,
 );
+const recommendationsWithReason = computed(() =>
+  recommendations.value.filter((recommendation) => recommendation.reason),
+);
 
 watch(
   () => detail.value?.latestImageUrl,
@@ -678,6 +681,7 @@ watch(
           <button
             type="button"
             class="reason-button"
+            :class="{ regenerated: hasLoadedReasons }"
             :disabled="isLoadingRecommendations"
             @click="loadRecommendationsWithReasons"
           >
@@ -695,6 +699,22 @@ watch(
           retryable
           @retry="loadRecommendations"
         />
+
+        <div
+          v-if="recommendationsWithReason.length > 0"
+          class="ai-reason-panel"
+        >
+          <strong>AIによるおすすめ解説</strong>
+          <ul>
+            <li
+              v-for="recommendation in recommendationsWithReason"
+              :key="recommendation.sakeId"
+            >
+              <span aria-hidden="true">♙</span>
+              <p>{{ recommendation.reason }}</p>
+            </li>
+          </ul>
+        </div>
 
         <div
           v-if="!isLoadingRecommendations && recommendations.length > 0"
@@ -855,7 +875,10 @@ watch(
 <style scoped>
 .detail-page {
   display: grid;
-  gap: 22px;
+  gap: 18px;
+  margin-inline: auto;
+  max-width: 1100px;
+  width: 100%;
 }
 
 .page-actions {
@@ -863,12 +886,22 @@ watch(
 }
 
 .back-link {
+  align-items: center;
+  background: #fffdf8;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
   color: var(--color-primary);
+  display: inline-flex;
   font-weight: 700;
   min-height: 38px;
   min-width: 86px;
   padding: 0 18px;
   text-decoration: none;
+}
+
+.back-link::before {
+  content: "←";
+  margin-right: 8px;
 }
 
 .status,
@@ -891,25 +924,23 @@ watch(
 
 .detail-shell {
   display: grid;
-  gap: 22px;
+  gap: 10px;
 }
 
 .hero-section,
 .flavor-section,
 .records-section,
 .recommendations-section {
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, var(--color-border), var(--color-border-strong)) border-box;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card);
+  background: rgb(255 253 248 / 92%);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgb(65 49 28 / 7%);
 }
 
 .hero-section {
   display: grid;
-  gap: 24px;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 30px;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
   padding: 22px;
 }
 
@@ -927,7 +958,7 @@ watch(
 .image-placeholder {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  height: 360px;
+  height: 270px;
   width: 100%;
 }
 
@@ -963,8 +994,9 @@ watch(
 .summary-area {
   align-content: start;
   display: grid;
-  gap: 18px;
+  gap: 20px;
   min-width: 0;
+  padding-top: 30px;
 }
 
 .title-row {
@@ -1006,10 +1038,10 @@ h2 {
 }
 
 .favorite-button {
-  background: var(--color-surface-green);
+  background: #fffdf8;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  color: #bbc2b9;
+  color: #4d9b7c;
   cursor: pointer;
   flex: 0 0 auto;
   font-size: 1.5rem;
@@ -1037,7 +1069,7 @@ h2 {
 .summary-grid div {
   background: var(--color-surface-green);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 14px 16px;
 }
 
 .summary-grid dt {
@@ -1064,7 +1096,7 @@ h2 {
 .recommendations-section {
   display: grid;
   gap: 18px;
-  padding: 22px;
+  padding: 20px 22px;
 }
 
 .section-heading {
@@ -1077,13 +1109,13 @@ h2 {
   align-items: center;
   display: grid;
   gap: 28px;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
 }
 
 .radar {
-  height: 220px;
+  height: 260px;
   overflow: visible;
-  width: 220px;
+  width: 260px;
 }
 
 .radar-grid {
@@ -1147,7 +1179,7 @@ h2 {
 
 .flavor-value {
   align-items: center;
-  background: #f4f7f1;
+  background: #eef3ee;
   border-radius: 999px;
   display: grid;
   gap: 10px;
@@ -1191,8 +1223,8 @@ h2 {
 }
 
 .record-list li {
-  background: #fbfcfa;
-  border: 1px solid #e4ebe1;
+  background: #fffdf8;
+  border: 1px solid var(--color-border);
   border-radius: 14px;
   display: grid;
   gap: 8px;
@@ -1398,11 +1430,21 @@ h2 {
 }
 
 .reason-button {
-  background: var(--color-surface-green);
+  background: #fffdf8;
   border: 1px solid var(--color-border);
   color: var(--color-primary);
   cursor: pointer;
+  font-size: 0;
   padding: 8px 13px;
+}
+
+.reason-button::before {
+  content: "AI理由を表示";
+  font-size: 0.9rem;
+}
+
+.reason-button.regenerated::before {
+  content: "AI理由を再生成";
 }
 
 .reason-button:disabled {
@@ -1413,16 +1455,16 @@ h2 {
 .recommendation-grid {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .recommendation-card {
-  background: var(--color-surface-muted);
+  background: #fffdf8;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   container-type: inline-size;
   display: grid;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   overflow: hidden;
   padding: 16px;
@@ -1461,16 +1503,16 @@ h2 {
 .recommendation-body {
   align-items: start;
   display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(168px, 3fr) minmax(116px, 2fr);
+  gap: 12px;
+  grid-template-columns: minmax(130px, 0.9fr) minmax(120px, 1fr);
   min-width: 0;
 }
 
 .recommendation-radar {
   align-self: center;
-  height: 180px;
+  height: 150px;
   overflow: hidden;
-  width: min(100%, 180px);
+  width: min(100%, 150px);
 }
 
 .flavor-values.compact {
@@ -1494,19 +1536,60 @@ h2 {
 }
 
 .recommendation-reason {
-  background: #f6f9fb;
+  background: #f8fbfd;
   border: 1px solid #d8e6f1;
   border-radius: var(--radius-md);
-  color: var(--color-primary);
-  font-size: 0.86rem;
-  line-height: 1.7;
+  color: var(--color-primary-dark);
+  display: -webkit-box;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  overflow: hidden;
   padding: 10px 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.ai-reason-panel {
+  display: none;
+}
+
+.ai-reason-panel strong {
+  color: var(--color-primary-dark);
+  font-size: 0.92rem;
+}
+
+.ai-reason-panel ul {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ai-reason-panel li {
+  align-items: start;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 18px 1fr;
+}
+
+.ai-reason-panel li span {
+  color: #5b93bd;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.ai-reason-panel li p {
+  color: var(--color-primary-dark);
+  font-size: 0.9rem;
+  line-height: 1.7;
 }
 
 .record-recommendation-button {
-  background: var(--color-accent);
-  border: 1px solid #a97a2c;
-  color: var(--color-primary-dark);
+  background: linear-gradient(180deg, #d9b56c 0%, #cfa052 100%);
+  border: 0;
+  box-shadow: 0 6px 14px rgb(109 72 17 / 10%);
+  color: #fff;
   justify-self: start;
   padding: 9px 14px;
 }
@@ -1527,12 +1610,22 @@ h2 {
     grid-template-columns: 1fr;
   }
 
+  .recommendation-grid {
+    grid-template-columns: 1fr;
+  }
+
   .recommendation-body {
     grid-template-columns: 1fr;
   }
 
   .recommendation-radar {
     justify-self: center;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1040px) {
+  .recommendation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
