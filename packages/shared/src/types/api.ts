@@ -10,6 +10,7 @@ export type FlavorProfile = {
 export type SakeSearchResult = {
   sakeId: string;
   name: string;
+  breweryName?: string;
 };
 
 export type SakeDetailResponse = {

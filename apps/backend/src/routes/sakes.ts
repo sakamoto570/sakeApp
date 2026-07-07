@@ -79,7 +79,7 @@ export const sakeRoutes: FastifyPluginAsync = async (app) => {
         return reply.status(502).send({
           error: {
             code: "SAKENOWA_BAD_GATEWAY",
-            message: "Failed to fetch Sakenowa brands",
+            message: "Failed to fetch Sakenowa data",
           },
         });
       }

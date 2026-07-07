@@ -21,6 +21,7 @@ import {
 } from "../api/sakeApi";
 
 type HomeMode = "record" | "search";
+type FlavorKey = keyof FlavorProfile;
 type MySakeSortOption =
   | "lastDrankAtDesc"
   | "lastDrankAtAsc"
@@ -138,6 +139,15 @@ const isLoadingRecommendations = ref(false);
 const noticeMessage = ref<string | null>(null);
 const searchNoticeMessage = ref<string | null>(null);
 
+const flavorAxes: { key: FlavorKey; label: string }[] = [
+  { key: "fruity", label: "華やか" },
+  { key: "mellow", label: "芳醇" },
+  { key: "rich", label: "重厚" },
+  { key: "calm", label: "穏やか" },
+  { key: "dry", label: "ドライ" },
+  { key: "light", label: "軽快" },
+];
+
 const filteredMySakes = computed(() => {
   const keyword = mySakeSearchQuery.value.trim().toLowerCase();
 
@@ -207,6 +217,38 @@ function formatSimilarityPercent(similarity: number) {
   const percent = Math.max(0, Math.min(99.9, similarity * 100));
 
   return `${percent.toFixed(1)}%`;
+}
+
+function normalizedFlavorValue(value: number | undefined) {
+  if (value === undefined || Number.isNaN(value)) {
+    return 0;
+  }
+
+  return Math.max(0, Math.min(1, value > 1 ? value / 100 : value));
+}
+
+function formatFlavor(value: number | undefined) {
+  return Math.round(normalizedFlavorValue(value) * 100);
+}
+
+function radarPoint(index: number, value: number, size = 190): string {
+  const center = size / 2;
+  const radius = size * 0.34 * normalizedFlavorValue(value);
+  const angle = -Math.PI / 2 + (Math.PI * 2 * index) / flavorAxes.length;
+
+  return `${center + Math.cos(angle) * radius},${center + Math.sin(angle) * radius}`;
+}
+
+function radarPolygon(flavor?: FlavorProfile, fallbackValue = 1): string {
+  const values = flavor
+    ? flavorAxes.map((axis) => flavor[axis.key])
+    : flavorAxes.map(() => fallbackValue);
+
+  return values.map((value, index) => radarPoint(index, value)).join(" ");
+}
+
+function radarAxisEnd(index: number): string {
+  return radarPoint(index, 1);
 }
 
 async function buildRecommendationCards(
@@ -300,6 +342,7 @@ async function selectSake(result: SakeSearchResult) {
       selectedSake.value = {
         sakeId: result.sakeId,
         name: result.name,
+        breweryName: result.breweryName,
       };
     }
 
@@ -464,7 +507,7 @@ onMounted(() => {
           @click="selectSake(result)"
         >
           <span class="sake-name">{{ result.name }}</span>
-          <span class="sub-text">sake #{{ result.sakeId }}</span>
+          <span v-if="result.breweryName" class="sub-text">{{ result.breweryName }}</span>
         </button>
       </div>
 
@@ -487,6 +530,47 @@ onMounted(() => {
             </RouterLink>
           </div>
 
+          <div class="selected-sake-summary">
+            <div class="selected-name">
+              <h3>{{ selectedSake.name }}</h3>
+              <p v-if="selectedSake.breweryName">{{ selectedSake.breweryName }}</p>
+            </div>
+
+            <div v-if="selectedSake.flavor" class="selected-flavor">
+              <svg class="selected-radar" viewBox="0 0 190 190" aria-hidden="true">
+                <polygon class="radar-grid radar-grid-outer" :points="radarPolygon()" />
+                <polygon class="radar-grid radar-grid-inner" :points="radarPolygon(undefined, 0.5)" />
+                <line
+                  v-for="(_, index) in flavorAxes"
+                  :key="index"
+                  class="radar-axis"
+                  x1="95"
+                  y1="95"
+                  :x2="radarAxisEnd(index).split(',')[0]"
+                  :y2="radarAxisEnd(index).split(',')[1]"
+                />
+                <polygon class="radar-fill" :points="radarPolygon(selectedSake.flavor)" />
+                <text class="radar-label radar-label-top" x="95" y="18">華やか</text>
+                <text class="radar-label radar-label-upper-right" x="172" y="62">芳醇</text>
+                <text class="radar-label radar-label-lower-right" x="172" y="132">重厚</text>
+                <text class="radar-label radar-label-bottom" x="95" y="178">穏やか</text>
+                <text class="radar-label radar-label-lower-left" x="18" y="132">ドライ</text>
+                <text class="radar-label radar-label-upper-left" x="18" y="62">軽快</text>
+              </svg>
+
+              <div class="selected-flavor-values">
+                <span v-for="axis in flavorAxes" :key="axis.key" class="selected-flavor-value">
+                  <span>{{ axis.label }}</span>
+                  <strong>{{ formatFlavor(selectedSake.flavor[axis.key]) }}</strong>
+                </span>
+              </div>
+            </div>
+
+            <div v-else class="selected-missing-flavor">
+              フレーバーデータ未取得
+            </div>
+          </div>
+
           <SakeCard
             v-if="selectedSakeCard"
             :item="selectedSakeCard"
@@ -496,7 +580,7 @@ onMounted(() => {
           />
         </div>
 
-        <div>
+        <div class="recommendation-heading">
           <h2>近い風味の日本酒</h2>
           <p class="status">{{ selectedSake.name }} に近い味わいの候補です。</p>
         </div>
@@ -766,6 +850,21 @@ h2 {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
+.search-panel > .result-strip {
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 28px 20px;
+  position: relative;
+}
+
+.search-panel > .result-strip::before {
+  color: var(--color-text-muted);
+  content: "候補";
+  font-size: 0.82rem;
+  font-weight: 700;
+  grid-column: 1 / -1;
+}
+
 .secondary-action {
   align-items: center;
   background: #fff;
@@ -778,7 +877,6 @@ h2 {
   text-decoration: none;
 }
 
-.heading-action,
 .secondary-action.compact {
   background: linear-gradient(180deg, #d9b56c 0%, #cfa052 100%);
   border: 0;
@@ -834,6 +932,43 @@ h2 {
   transform: translateY(1px);
 }
 
+.heading-action {
+  background: #fffdf8;
+  border: 1px solid #d9ab5a;
+  border-radius: 8px;
+  box-shadow: 0 5px 14px rgb(109 72 17 / 8%);
+  color: var(--color-text);
+  font-weight: 700;
+  justify-content: center;
+  min-height: 52px;
+  min-width: 156px;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.heading-action::before {
+  color: #c9953c;
+}
+
+.heading-action:hover {
+  background: #fffaf0;
+  border-color: #d0a04f;
+  box-shadow: 0 8px 18px rgb(109 72 17 / 12%);
+  transform: translateY(-1px);
+}
+
+.heading-action:active {
+  background: #f5ecd9;
+  border-color: #bf8b35;
+  box-shadow:
+    inset 0 2px 5px rgb(75 43 5 / 10%),
+    0 3px 8px rgb(109 72 17 / 10%);
+  transform: translateY(1px);
+}
+
 .secondary-action.compact {
   gap: 8px;
   min-height: 42px;
@@ -850,12 +985,42 @@ h2 {
 }
 
 .search-panel {
-  gap: 28px;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .search-block {
   display: grid;
   gap: 10px;
+  padding: 20px 28px 20px;
+  position: relative;
+  width: 100%;
+}
+
+.search-block::before,
+.selected-sake-block::before {
+  align-items: center;
+  background: var(--color-accent);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 700;
+  height: 26px;
+  justify-content: center;
+  left: 28px;
+  position: absolute;
+  top: 20px;
+  width: 26px;
+}
+
+.search-block::before {
+  content: "1";
+}
+
+.search-block h1 {
+  padding-left: 34px;
 }
 
 .search-form {
@@ -867,7 +1032,7 @@ h2 {
 
 .search-form input {
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   font: inherit;
   min-height: 44px;
   min-width: min(280px, 70vw);
@@ -877,7 +1042,7 @@ h2 {
 .search-form button {
   background: var(--color-primary-dark);
   border: 1px solid var(--color-primary-dark);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   color: #fff;
   min-height: 44px;
   padding: 0 18px;
@@ -889,15 +1054,47 @@ h2 {
   opacity: 0.6;
 }
 
+.search-panel > :deep(.loading-state) {
+  align-items: center;
+  background: #fbf7ee;
+  border: 1px solid #eadfc9;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  font-size: 0.88rem;
+  margin: -6px 28px 20px;
+  min-height: 34px;
+  padding: 6px 12px;
+  width: fit-content;
+}
+
+.search-panel > :deep(.spinner) {
+  border-color: #e1d4bd;
+  border-top-color: #b8862f;
+  flex: 0 0 auto;
+  height: 16px;
+  width: 16px;
+}
+
 .result-card {
+  align-items: center;
   background: #fff;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: 8px;
   display: grid;
-  gap: 6px;
-  min-height: 86px;
-  padding: 14px;
+  gap: 4px;
+  grid-template-columns: auto 1fr;
+  min-height: 58px;
+  padding: 10px 14px;
   text-align: left;
+}
+
+.result-card::before {
+  align-self: center;
+  color: #9a6a24;
+  content: "›";
+  font-size: 1.4rem;
+  line-height: 1;
 }
 
 .sake-name {
@@ -914,12 +1111,210 @@ h2 {
   display: grid;
   gap: 22px;
   min-width: 0;
+  padding: 0 28px 28px;
   width: 100%;
 }
 
-.selected-sake-block {
+.recommendation-heading {
+  border-top: 1px solid var(--color-border);
   display: grid;
-  gap: 14px;
+  gap: 4px;
+  padding: 20px 0 0;
+  position: relative;
+}
+
+.recommendation-heading::before {
+  align-items: center;
+  background: var(--color-accent);
+  border-radius: 999px;
+  color: #fff;
+  content: "3";
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 700;
+  height: 26px;
+  justify-content: center;
+  left: 0;
+  position: absolute;
+  top: 20px;
+  width: 26px;
+}
+
+.recommendation-heading h2 {
+  padding-left: 34px;
+}
+
+.selected-sake-block {
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 10px;
+  padding: 14px 0 20px;
+  position: relative;
+  width: 100%;
+}
+
+.selected-sake-block::before {
+  content: "2";
+  left: 0;
+  top: 18px;
+}
+
+.selected-sake-block > .section-heading {
+  align-items: center;
+  display: flex;
+  min-height: 42px;
+  padding-left: 42px;
+}
+
+.selected-sake-block > .section-heading h2 {
+  line-height: 26px;
+  padding-left: 0;
+}
+
+.selected-sake-block > .section-heading > div {
+  min-width: 0;
+}
+
+.selected-sake-block > .section-heading .status {
+  display: none;
+}
+
+.selected-sake-block .secondary-action.compact {
+  background: #fffdf8;
+  border: 1px solid #d9ab5a;
+  box-shadow: 0 4px 12px rgb(109 72 17 / 8%);
+  color: var(--color-text);
+  margin-left: auto;
+  min-width: 132px;
+}
+
+.selected-sake-block .secondary-action.compact::before {
+  color: #c9953c;
+}
+
+.selected-sake-block .secondary-action.compact:hover {
+  background: #fffaf0;
+  box-shadow: 0 7px 16px rgb(109 72 17 / 12%);
+}
+
+.selected-sake-block .secondary-action.compact:active {
+  background: #f5ecd9;
+  box-shadow:
+    inset 0 2px 5px rgb(75 43 5 / 10%),
+    0 3px 8px rgb(109 72 17 / 10%);
+}
+
+.selected-sake-block > .sake-card {
+  display: none;
+}
+
+.selected-sake-summary {
+  align-items: center;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(150px, 0.34fr) minmax(660px, 1.66fr);
+  padding-left: 42px;
+  padding-top: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.selected-name h3 {
+  color: var(--color-text);
+  font-size: 1.45rem;
+  margin: 0 0 4px;
+}
+
+.selected-name p {
+  color: var(--color-text-muted);
+}
+
+.selected-flavor {
+  align-items: center;
+  display: grid;
+  gap: 22px;
+  grid-template-columns: 190px auto;
+  min-width: 0;
+}
+
+.selected-radar {
+  height: 190px;
+  overflow: visible;
+  width: 190px;
+}
+
+.radar-grid {
+  fill: none;
+  stroke: #c9baa0;
+  stroke-width: 1;
+}
+
+.radar-grid-inner {
+  stroke-dasharray: 4 4;
+}
+
+.radar-axis {
+  stroke: #d9cdb9;
+  stroke-width: 1;
+}
+
+.radar-fill {
+  fill: rgb(199 154 69 / 24%);
+  stroke: #b48332;
+  stroke-width: 2;
+}
+
+.radar-label {
+  fill: var(--color-text);
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.radar-label-top,
+.radar-label-bottom {
+  text-anchor: middle;
+}
+
+.radar-label-upper-right,
+.radar-label-lower-right {
+  text-anchor: end;
+}
+
+.radar-label-upper-left,
+.radar-label-lower-left {
+  text-anchor: start;
+}
+
+.selected-flavor-values {
+  display: grid;
+  gap: 10px 18px;
+  grid-template-columns: repeat(2, 220px);
+  justify-content: start;
+}
+
+.selected-flavor-value {
+  align-items: center;
+  background: #f2eadb;
+  border-radius: 999px;
+  color: var(--color-text);
+  display: grid;
+  font-size: 0.86rem;
+  grid-template-columns: 1fr auto;
+  min-width: 0;
+  padding: 6px 12px;
+}
+
+.selected-flavor-value strong {
+  color: var(--color-primary-dark);
+  font-size: 0.82rem;
+}
+
+.selected-missing-flavor {
+  background: #f6f1e7;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-muted);
+  padding: 18px;
 }
 
 @media (max-width: 760px) {
@@ -946,6 +1341,35 @@ h2 {
 
   .search-form {
     grid-template-columns: 1fr;
+  }
+
+  .search-block,
+  .selected-sake-block,
+  .recommendation-block {
+    padding-inline: 18px;
+  }
+
+  .recommendation-heading {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .search-panel > .result-strip {
+    grid-template-columns: 1fr;
+    padding-inline: 18px;
+  }
+
+  .selected-sake-summary,
+  .selected-flavor {
+    grid-template-columns: 1fr;
+  }
+
+  .selected-sake-summary {
+    padding-left: 0;
+  }
+
+  .selected-flavor-values {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .card-grid,
