@@ -14,6 +14,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "deploy:dev": "npm run deploy:dev --workspace=@sake-app/infra",
     "deploy:prod": "npm run deploy:prod --workspace=@sake-app/infra",
+    "deploy:frontend:prod": "npm run deploy:frontend:prod --workspace=@sake-app/infra",
     "deploy:pipeline:dev": "npm run deploy:pipeline:dev --workspace=@sake-app/infra",
     "deploy:pipeline:prod": "npm run deploy:pipeline:prod --workspace=@sake-app/infra"
   },

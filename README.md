@@ -125,13 +125,18 @@ VITE_COGNITO_REGION=ap-northeast-1
 Then rebuild and redeploy the frontend stack:
 
 ```bash
-npm run build -w @sake-app/frontend
-cd infra
-npm run build
-npx cdk deploy prod-SakeAppFrontend --context stage=prod
+npm run deploy:frontend:prod
 ```
 
 When the prod pipeline runs after the prod API and Cognito stacks already exist, it reads these outputs automatically and builds the frontend with the prod values.
+
+If the login page says Cognito configuration is missing, run:
+
+```bash
+npm run deploy:frontend:prod
+```
+
+This command writes `apps/frontend/.env.production.local` from prod CloudFormation outputs, rebuilds the frontend, and redeploys `prod-SakeAppFrontend`.
 
 ## Cognito First User
 
