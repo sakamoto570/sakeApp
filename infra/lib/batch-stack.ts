@@ -34,6 +34,7 @@ export class BatchStack extends Stack {
         currentDirectory,
         "../../../apps/batch/src/handlers/syncFlavorCharts.ts",
       ),
+      functionName: `${props.stage}-sync-flavor-charts`,
       handler: "handler",
       runtime: Runtime.NODEJS_20_X,
       architecture: Architecture.ARM_64,

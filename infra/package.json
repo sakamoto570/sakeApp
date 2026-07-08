@@ -7,7 +7,11 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "synth": "cdk synth",
-    "deploy": "cdk deploy --all"
+    "deploy": "cdk deploy --all",
+    "deploy:dev": "npm run build && cdk deploy --all --context stage=dev",
+    "deploy:prod": "npm run build && cdk deploy --all --context stage=prod",
+    "deploy:pipeline:dev": "npm run build && cdk deploy dev-SakeAppPipeline --context stage=dev --context enablePipeline=true --context githubBranch=main --require-approval never",
+    "deploy:pipeline:prod": "npm run build && cdk deploy prod-SakeAppPipeline --context stage=prod --context enablePipeline=true --context githubBranch=prod --require-approval never"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.0.0",

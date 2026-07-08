@@ -7,10 +7,10 @@ export type FlavorAxisKey = keyof FlavorProfile;
 
 export type RecommendationReasonCandidate = SakeRecommendation & {
   reasonHints: {
-    closestAxes: FlavorAxisKey[];
-    differentAxes: FlavorAxisKey[];
-    strongestAxes: FlavorAxisKey[];
-    weakestAxes: FlavorAxisKey[];
+    closestAxes: string[];
+    differentAxes: string[];
+    strongestAxes: string[];
+    weakestAxes: string[];
     focusHint: string;
   };
 };
@@ -27,21 +27,21 @@ export function buildRecommendationReasonPrompt(
   input: RecommendationReasonPromptInput,
 ): string {
   return [
-    "あなたは日本酒の推薦理由を生成するアシスタントです。",
-    "必ず与えられたJSONだけを根拠にしてください。",
-    "存在しない情報を追加しないでください。",
-    "日本酒度、酸度、精米歩合、価格、入手性、季節限定、酒質の断定など、入力にない情報は書かないでください。",
-    "各推薦理由は、対応する推薦候補のカード内に表示される前提です。",
-    "そのため、「この日本酒は」「この銘柄は」「この候補は」「こちらは」から文章を始めないでください。",
-    "基準酒との共通点や違いから直接説明してください。",
-    "推薦理由は1件あたり80〜120文字程度にしてください。",
-    "flavorの各項目は、fruity=華やか、mellow=芳醇、rich=重厚、calm=穏やか、dry=ドライ、light=軽快として扱ってください。",
-    "reasonHints.closestAxesは基準酒に近い軸、differentAxesは差がある軸、strongestAxesとweakestAxesは候補自身の特徴です。",
-    "各候補ではfocusHintを優先して、文章の観点や言い回しを候補ごとに変えてください。",
-    "複数候補で同じ書き出し、同じ文末、同じ語順を繰り返さないでください。",
-    "出力はJSON配列のみです。Markdownや説明文は不要です。",
-    '配列要素は {"sakeId":"...","reason":"..."} の形にしてください。',
-    "入力JSON:",
+    "You generate sake recommendation reasons for Japanese end users.",
+    "Use only the given JSON as evidence. Do not invent facts.",
+    "Write every reason in natural Japanese.",
+    "Do not mention sake meter value, acidity, rice polishing ratio, price, availability, seasonality, or definitive quality unless present in the input.",
+    "Each reason is displayed inside the matching recommendation card.",
+    "Do not start with these phrases: \u3053\u306e\u65e5\u672c\u9152\u306f, \u3053\u306e\u9298\u67c4\u306f, \u3053\u306e\u5019\u88dc\u306f, \u3053\u3061\u3089\u306f.",
+    "Explain directly from similarities and differences with the base sake.",
+    "Use 80 to 120 Japanese characters per reason.",
+    "The public flavor labels are: \u83ef\u3084\u304b, \u82b3\u9187, \u91cd\u539a, \u7a4f\u3084\u304b, \u30c9\u30e9\u30a4, \u8efd\u5feb.",
+    "Never output raw internal keys such as fruity, mellow, rich, calm, dry, light.",
+    "reasonHints.closestAxes are similar axes, differentAxes are axes with differences, strongestAxes and weakestAxes describe the candidate itself.",
+    "Use focusHint to vary the viewpoint for each candidate. Avoid repeating the same opening, ending, and sentence order across candidates.",
+    "Return only a JSON array. Do not include Markdown or explanations.",
+    'Each array item must be {"sakeId":"...","reason":"..."}.',
+    "Input JSON:",
     JSON.stringify(input),
   ].join("\n");
 }

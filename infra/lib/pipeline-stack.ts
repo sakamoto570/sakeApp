@@ -41,6 +41,14 @@ export class PipelineStack extends Stack {
 
     const sourceOutput = new Artifact("SourceOutput");
     const bootstrapQualifier = props.bootstrapQualifier ?? "hnb659fds";
+    const sanitizedBranch = props.githubBranch.replace(/[^A-Za-z0-9-]/g, "-");
+    const branchNameForResource =
+      props.githubBranch === "main" ? "main" : sanitizedBranch;
+    const deployProjectName =
+      props.githubBranch === "main"
+        ? `${props.stage}-sake-cdk-deploy`
+        : `${props.stage}-sake-${branchNameForResource}-cdk-deploy`;
+    const pipelineName = `${props.stage}-sake-${branchNameForResource}-deploy`;
     const cloudFormationExecutionRole = Role.fromRoleName(
       this,
       "CloudFormationExecutionRole",
@@ -50,6 +58,7 @@ export class PipelineStack extends Stack {
       },
     );
     const passConnectionPolicy = new Policy(this, "PassConnectionPolicy", {
+      policyName: `${props.stage}-sake-${branchNameForResource}-pass-connection`,
       statements: [
         new PolicyStatement({
           effect: Effect.ALLOW,
@@ -75,7 +84,7 @@ export class PipelineStack extends Stack {
     });
 
     const deployProject = new PipelineProject(this, "DeployProject", {
-      projectName: `${props.stage}-sake-cdk-deploy`,
+      projectName: deployProjectName,
       buildSpec: BuildSpec.fromObject({
         version: "0.2",
         phases: {
@@ -152,7 +161,7 @@ export class PipelineStack extends Stack {
     });
 
     const pipeline = new Pipeline(this, "Pipeline", {
-      pipelineName: `${props.stage}-sake-main-deploy`,
+      pipelineName,
       pipelineType: PipelineType.V2,
       stages: [
         {
@@ -169,7 +178,7 @@ export class PipelineStack extends Stack {
 
     new CfnOutput(this, "PipelineName", {
       value: pipeline.pipelineName,
-      description: "CodePipeline that deploys the CDK app from main",
+      description: `CodePipeline that deploys the CDK app from ${props.githubBranch}`,
     });
   }
 }

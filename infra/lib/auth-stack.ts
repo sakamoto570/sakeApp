@@ -26,6 +26,9 @@ export class AuthStack extends Stack {
   constructor(scope: Construct, id: string, props: AuthStackProps) {
     super(scope, id, props);
 
+    const removalPolicy =
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY;
+
     const clientUrls = props.clientUrls ?? {
       callbackUrls: ["http://localhost:5173"],
       logoutUrls: ["http://localhost:5173"],
@@ -52,7 +55,7 @@ export class AuthStack extends Stack {
         requireSymbols: false,
         requireUppercase: false,
       },
-      removalPolicy: RemovalPolicy.DESTROY,
+      removalPolicy,
     });
 
     this.userPoolClient = new UserPoolClient(this, "UserPoolClient", {

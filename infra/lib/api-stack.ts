@@ -51,6 +51,7 @@ export class ApiStack extends Stack {
   constructor(scope: Construct, id: string, props: ApiStackProps) {
     super(scope, id, props);
 
+    const isProd = props.stage === "prod";
     const currentDirectory = dirname(fileURLToPath(import.meta.url));
     const issuer = `https://cognito-idp.${this.region}.amazonaws.com/${props.userPool.userPoolId}`;
     const allowedCorsOrigins = [
@@ -66,7 +67,7 @@ export class ApiStack extends Stack {
     this.drinkImagesBucket = new Bucket(this, "DrinkImagesBucket", {
       bucketName: `${props.stage}-drink-images-${this.account}-${this.region}`,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
-      autoDeleteObjects: true,
+      autoDeleteObjects: !isProd,
       cors: [
         {
           allowedHeaders: ["*"],
@@ -75,7 +76,7 @@ export class ApiStack extends Stack {
           maxAge: 3000,
         },
       ],
-      removalPolicy: RemovalPolicy.DESTROY,
+      removalPolicy: isProd ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     this.cognitoJwtAuthorizer = new HttpJwtAuthorizer(
@@ -89,6 +90,7 @@ export class ApiStack extends Stack {
 
     const backendFunction = new NodejsFunction(this, "BackendFunction", {
       entry: join(currentDirectory, "../../../apps/backend/src/handler.ts"),
+      functionName: `${props.stage}-sake-api`,
       handler: "handler",
       runtime: Runtime.NODEJS_20_X,
       architecture: Architecture.ARM_64,
@@ -259,6 +261,21 @@ export class ApiStack extends Stack {
     new CfnOutput(this, "HttpApiEndpoint", {
       value: this.httpApi.apiEndpoint,
       description: "HTTP API endpoint",
+    });
+
+    new CfnOutput(this, "ApiUrl", {
+      value: this.httpApi.apiEndpoint,
+      description: "API URL for frontend configuration",
+    });
+
+    new CfnOutput(this, "CognitoUserPoolId", {
+      value: props.userPool.userPoolId,
+      description: "Cognito User Pool ID used by this API",
+    });
+
+    new CfnOutput(this, "CognitoClientId", {
+      value: props.userPoolClient.userPoolClientId,
+      description: "Cognito User Pool Client ID used by this API",
     });
 
     new CfnOutput(this, "DrinkImagesBucketName", {

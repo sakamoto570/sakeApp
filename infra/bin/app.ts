@@ -49,7 +49,7 @@ if (
 
 const enableSchedule =
   enableScheduleContext === undefined
-    ? stage === "prd"
+    ? stage === "prod"
     : enableScheduleContext === true || enableScheduleContext === "true";
 const enablePipeline =
   enablePipelineContext === true || enablePipelineContext === "true";

@@ -520,14 +520,24 @@ p {
     grid-template-columns: 1fr;
   }
 
+  .flavor-row {
+    justify-items: center;
+  }
+
   .label-image,
   .image-placeholder {
     height: 190px;
     width: 100%;
   }
 
+  .radar {
+    justify-self: center;
+  }
+
   .flavor-values {
     grid-template-columns: 1fr;
+    justify-self: stretch;
+    width: 100%;
   }
 }
 </style>

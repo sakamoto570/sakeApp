@@ -69,11 +69,26 @@ async function logout() {
 
 @media (max-width: 720px) {
   .app-header {
-    align-items: flex-start;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding-block: 10px;
   }
 
   .auth-actions {
-    width: 100%;
+    flex: 0 0 auto;
+    gap: 8px;
+    margin-left: auto;
+    width: auto;
+  }
+
+  .user-email {
+    display: none;
+  }
+
+  .logout-button {
+    min-height: 32px;
+    padding-inline: 12px;
   }
 }
 </style>

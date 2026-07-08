@@ -541,6 +541,15 @@ onMounted(() => {
             <div class="selected-name">
               <h3>{{ selectedSake.name }}</h3>
               <p v-if="selectedSake.breweryName">{{ selectedSake.breweryName }}</p>
+              <div class="selected-mobile-actions">
+                <RouterLink
+                  class="selected-detail-link"
+                  :to="`/sakes/${encodeURIComponent(selectedSake.sakeId)}`"
+                >
+                  詳細を見る
+                  <span aria-hidden="true">›</span>
+                </RouterLink>
+              </div>
             </div>
 
             <div v-if="selectedSake.flavor" class="selected-flavor">
@@ -576,6 +585,15 @@ onMounted(() => {
             <div v-else class="selected-missing-flavor">
               フレーバーデータ未取得
             </div>
+          </div>
+
+          <div class="selected-mobile-footer">
+            <RouterLink
+              class="secondary-action compact"
+              :to="`/drinks/new?sakeId=${encodeURIComponent(selectedSake.sakeId)}`"
+            >
+              記録する
+            </RouterLink>
           </div>
 
           <SakeCard
@@ -765,7 +783,10 @@ h2 {
   background: transparent;
   border: 0;
   color: var(--color-primary);
+  flex: 0 0 auto;
+  line-height: 1.4;
   padding: 4px 0;
+  white-space: nowrap;
 }
 
 .text-button:disabled {
@@ -1028,7 +1049,7 @@ h2 {
 }
 
 .search-block h1 {
-  padding-left: 34px;
+  padding-left: 42px;
 }
 
 .search-form {
@@ -1245,6 +1266,14 @@ h2 {
     0 3px 8px rgb(109 72 17 / 10%);
 }
 
+.selected-mobile-actions {
+  display: none;
+}
+
+.selected-mobile-footer {
+  display: none;
+}
+
 .selected-sake-block > .sake-card {
   display: none;
 }
@@ -1376,6 +1405,66 @@ h2 {
     padding: 16px;
   }
 
+  .section-heading {
+    align-items: center;
+    display: grid;
+    gap: 10px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .section-heading h1 {
+    line-height: 1.55;
+  }
+
+  .section-heading .text-button {
+    justify-self: start;
+  }
+
+  .heading-action {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-left: 0;
+    min-height: 44px;
+    padding-inline: 18px;
+  }
+
+  .selected-sake-block > .section-heading {
+    align-items: center;
+    display: grid;
+    gap: 8px 10px;
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 38px;
+  }
+
+  .selected-sake-block > .section-heading > div {
+    grid-column: 1 / -1;
+  }
+
+  .selected-sake-block > .section-heading h2 {
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+
+  .selected-detail-link {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    margin-left: 0;
+    margin-right: 140px;
+  }
+
+  .selected-sake-block .secondary-action.compact {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    min-width: 122px;
+  }
+
+  .selected-sake-block > .section-heading > .selected-detail-link,
+  .selected-sake-block > .section-heading > .secondary-action.compact {
+    display: none;
+  }
+
   .list-controls {
     grid-template-columns: 1fr;
   }
@@ -1384,10 +1473,23 @@ h2 {
     grid-template-columns: 1fr;
   }
 
+  .search-form button {
+    justify-self: end;
+    margin-top: -2px;
+  }
+
   .search-block,
   .selected-sake-block,
   .recommendation-block {
     padding-inline: 18px;
+  }
+
+  .search-block {
+    padding-top: 28px;
+  }
+
+  .search-block h1 {
+    padding-left: 48px;
   }
 
   .recommendation-heading {
@@ -1406,7 +1508,51 @@ h2 {
   }
 
   .selected-sake-summary {
+    gap: 18px;
     padding-left: 0;
+  }
+
+  .selected-name {
+    text-align: left;
+  }
+
+  .selected-mobile-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-top: 10px;
+  }
+
+  .selected-mobile-actions .selected-detail-link {
+    background: #f7efe1;
+    border-radius: 999px;
+    color: var(--color-text);
+    font-size: 0.82rem;
+    margin: 0;
+    min-height: 34px;
+    padding-inline: 14px;
+  }
+
+  .selected-mobile-footer {
+    border-top: 1px solid var(--color-border);
+    display: block;
+    margin-top: 18px;
+    padding: 16px 0 0;
+    width: 100%;
+  }
+
+  .selected-mobile-footer .secondary-action.compact {
+    display: inline-flex;
+    grid-column: auto;
+    grid-row: auto;
+    justify-content: center;
+    min-height: 48px;
+    width: 100%;
+  }
+
+  .selected-radar {
+    justify-self: center;
   }
 
   .selected-flavor-values {

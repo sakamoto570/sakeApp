@@ -36,6 +36,7 @@ export class FrontendStack extends Stack {
   constructor(scope: Construct, id: string, props: FrontendStackProps) {
     super(scope, id, props);
 
+    const isProd = props.stage === "prod";
     const currentDirectory = dirname(fileURLToPath(import.meta.url));
     const frontendDistPath = join(
       currentDirectory,
@@ -47,8 +48,8 @@ export class FrontendStack extends Stack {
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
       encryption: BucketEncryption.S3_MANAGED,
       enforceSSL: true,
-      removalPolicy: RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
+      removalPolicy: isProd ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      autoDeleteObjects: !isProd,
     });
 
     const distribution = new Distribution(this, "FrontendDistribution", {
@@ -115,6 +116,11 @@ export class FrontendStack extends Stack {
     new CfnOutput(this, "CloudFrontDistributionId", {
       value: distribution.distributionId,
       description: "CloudFront distribution ID for the frontend",
+    });
+
+    new CfnOutput(this, "FrontendUrl", {
+      value: `https://${distribution.distributionDomainName}`,
+      description: "Frontend URL served by CloudFront",
     });
 
     new CfnOutput(this, "CloudFrontDistributionDomainName", {

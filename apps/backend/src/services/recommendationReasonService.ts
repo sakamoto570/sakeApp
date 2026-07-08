@@ -14,6 +14,22 @@ import {
 } from "../prompts/recommendationReasonPrompt";
 
 const BEDROCK_RECOMMENDATION_LIMIT = 5;
+const FLAVOR_AXES: FlavorAxisKey[] = [
+  "fruity",
+  "mellow",
+  "rich",
+  "calm",
+  "dry",
+  "light",
+];
+const FLAVOR_AXIS_LABELS: Record<FlavorAxisKey, string> = {
+  fruity: "\u83ef\u3084\u304b",
+  mellow: "\u82b3\u9187",
+  rich: "\u91cd\u539a",
+  calm: "\u7a4f\u3084\u304b",
+  dry: "\u30c9\u30e9\u30a4",
+  light: "\u8efd\u5feb",
+};
 const PROHIBITED_REASON_PREFIXES = [
   /^この日本酒は[、,\s]*/,
   /^この銘柄は[、,\s]*/,
@@ -23,20 +39,16 @@ const PROHIBITED_REASON_PREFIXES = [
   /^こちらは[、,\s]*/,
   /^推薦候補は[、,\s]*/,
 ];
-const FLAVOR_AXES: FlavorAxisKey[] = [
-  "fruity",
-  "mellow",
-  "rich",
-  "calm",
-  "dry",
-  "light",
-];
+const RAW_AXIS_PATTERNS: Array<[RegExp, string]> = FLAVOR_AXES.map((axis) => [
+  new RegExp(`\\[?${axis}\\]?`, "gi"),
+  FLAVOR_AXIS_LABELS[axis],
+]);
 const FOCUS_HINTS = [
-  "近い味わいの軸を中心に、安心して試せる理由を書く",
-  "候補側で特に強い軸を中心に、基準酒から広がる魅力を書く",
-  "差がある軸を中心に、少し違う楽しみ方として書く",
-  "軽快さや穏やかさなど飲みやすさにつながる軸を中心に書く",
-  "華やかさや芳醇さなど香りやふくらみに関わる軸を中心に書く",
+  "\u8fd1\u3044\u5473\u308f\u3044\u306e\u8ef8\u3092\u4e2d\u5fc3\u306b\u3001\u5b89\u5fc3\u3057\u3066\u8a66\u305b\u308b\u7406\u7531\u3092\u66f8\u304f",
+  "\u5019\u88dc\u5074\u3067\u7279\u306b\u5f37\u3044\u8ef8\u3092\u4e2d\u5fc3\u306b\u3001\u57fa\u6e96\u9152\u304b\u3089\u5e83\u304c\u308b\u9b45\u529b\u3092\u66f8\u304f",
+  "\u5dee\u304c\u3042\u308b\u8ef8\u3092\u4e2d\u5fc3\u306b\u3001\u5c11\u3057\u9055\u3046\u697d\u3057\u307f\u65b9\u3068\u3057\u3066\u66f8\u304f",
+  "\u8efd\u5feb\u3055\u3084\u7a4f\u3084\u304b\u3055\u306a\u3069\u98f2\u307f\u3084\u3059\u3055\u306b\u3064\u306a\u304c\u308b\u8ef8\u3092\u4e2d\u5fc3\u306b\u66f8\u304f",
+  "\u83ef\u3084\u304b\u3055\u3084\u82b3\u9187\u3055\u306a\u3069\u9999\u308a\u3084\u3075\u304f\u3089\u307f\u306b\u95a2\u308f\u308b\u8ef8\u3092\u4e2d\u5fc3\u306b\u66f8\u304f",
 ];
 
 interface RecommendationReasonResponseItem {
@@ -78,12 +90,17 @@ function parseReasonResponse(
 
 function normalizeRecommendationReason(reason: string): string {
   const trimmedReason = reason.trim();
-  const normalizedReason = PROHIBITED_REASON_PREFIXES.reduce(
+  const withoutPrefix = PROHIBITED_REASON_PREFIXES.reduce(
     (currentReason, prefixPattern) => currentReason.replace(prefixPattern, ""),
     trimmedReason,
   ).trim();
+  const withoutRawKeys = RAW_AXIS_PATTERNS.reduce(
+    (currentReason, [rawAxisPattern, label]) =>
+      currentReason.replace(rawAxisPattern, label),
+    withoutPrefix,
+  ).trim();
 
-  return normalizedReason.length > 0 ? normalizedReason : trimmedReason;
+  return withoutRawKeys.length > 0 ? withoutRawKeys : trimmedReason;
 }
 
 function getAxesByDifference(
@@ -120,6 +137,10 @@ function getAxesByValue(
     .slice(0, 2);
 }
 
+function toAxisLabels(axes: FlavorAxisKey[]): string[] {
+  return axes.map((axis) => FLAVOR_AXIS_LABELS[axis]);
+}
+
 function buildReasonCandidate(
   inputFlavor: FlavorProfile,
   recommendation: SakeRecommendation,
@@ -131,18 +152,16 @@ function buildReasonCandidate(
   return {
     ...recommendation,
     reasonHints: {
-      closestAxes: getAxesByDifference(
-        inputFlavor,
-        recommendation.flavor,
-        "asc",
+      closestAxes: toAxisLabels(
+        getAxesByDifference(inputFlavor, recommendation.flavor, "asc"),
       ),
-      differentAxes: getAxesByDifference(
-        inputFlavor,
-        recommendation.flavor,
-        "desc",
+      differentAxes: toAxisLabels(
+        getAxesByDifference(inputFlavor, recommendation.flavor, "desc"),
       ),
-      strongestAxes: getAxesByValue(recommendation.flavor, "desc"),
-      weakestAxes: getAxesByValue(recommendation.flavor, "asc"),
+      strongestAxes: toAxisLabels(
+        getAxesByValue(recommendation.flavor, "desc"),
+      ),
+      weakestAxes: toAxisLabels(getAxesByValue(recommendation.flavor, "asc")),
       focusHint,
     },
   };
