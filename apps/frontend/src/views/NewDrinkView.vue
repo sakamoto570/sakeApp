@@ -9,6 +9,7 @@ import { getSakeDetail, searchSakes } from "../api/sakeApi";
 import EmptyState from "../components/common/EmptyState.vue";
 import ErrorMessage from "../components/common/ErrorMessage.vue";
 import LoadingState from "../components/common/LoadingState.vue";
+import SakenowaAttribution from "../components/common/SakenowaAttribution.vue";
 
 type FlavorKey = keyof FlavorProfile;
 type SelectionMode = "sakenowa" | "manual";
@@ -323,6 +324,8 @@ onMounted(() => {
           <small>sake #{{ result.sakeId }}</small>
         </button>
       </div>
+
+      <SakenowaAttribution />
     </section>
 
     <section v-if="selectionMode === 'manual'" class="panel manual-panel">

@@ -27,6 +27,7 @@ import { ApiClientError } from "../api/client";
 import EmptyState from "../components/common/EmptyState.vue";
 import ErrorMessage from "../components/common/ErrorMessage.vue";
 import LoadingState from "../components/common/LoadingState.vue";
+import SakenowaAttribution from "../components/common/SakenowaAttribution.vue";
 
 type FlavorKey = keyof FlavorProfile;
 
@@ -786,6 +787,8 @@ watch(
           message="フレーバーデータが増えると、近い味わいのお酒を表示できます。"
         />
       </section>
+
+      <SakenowaAttribution />
     </article>
 
     <div v-if="editForm" class="modal-backdrop">

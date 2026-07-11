@@ -12,6 +12,7 @@ import { RouterLink } from "vue-router";
 import EmptyState from "../components/common/EmptyState.vue";
 import ErrorMessage from "../components/common/ErrorMessage.vue";
 import LoadingState from "../components/common/LoadingState.vue";
+import SakenowaAttribution from "../components/common/SakenowaAttribution.vue";
 import SakeCard from "../components/sake/SakeCard.vue";
 import {
   getMySakes,
@@ -477,6 +478,8 @@ onMounted(() => {
         />
       </div>
 
+      <SakenowaAttribution />
+
       <!--
         新規記録
       -->
@@ -628,6 +631,8 @@ onMounted(() => {
           />
         </div>
       </section>
+
+      <SakenowaAttribution class="search-attribution" />
     </section>
   </section>
 </template>
@@ -1017,6 +1022,10 @@ h2 {
   gap: 0;
   padding: 0;
   overflow: hidden;
+}
+
+.search-attribution {
+  padding: 0 28px 20px;
 }
 
 .search-block {
@@ -1486,6 +1495,10 @@ h2 {
 
   .search-block {
     padding-top: 28px;
+  }
+
+  .search-attribution {
+    padding-inline: 18px;
   }
 
   .search-block h1 {
