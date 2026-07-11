@@ -100,7 +100,7 @@ export class ApiStack extends Stack {
       environment: {
         BEDROCK_MODEL_ID:
           props.bedrockModelId ??
-          "anthropic.claude-3-haiku-20240307-v1:0",
+          "anthropic.claude-haiku-4-5-20251001-v1:0",
         SAKE_MASTER_TABLE_NAME: props.sakeMasterTable.tableName,
         USER_ACTIONS_TABLE_NAME: props.userActionsTable.tableName,
         DRINK_IMAGES_BUCKET_NAME: this.drinkImagesBucket.bucketName,

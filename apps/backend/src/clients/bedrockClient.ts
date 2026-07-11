@@ -3,7 +3,7 @@ import {
   InvokeModelCommand,
 } from "@aws-sdk/client-bedrock-runtime";
 
-const DEFAULT_MODEL_ID = "anthropic.claude-3-haiku-20240307-v1:0";
+const DEFAULT_MODEL_ID = "anthropic.claude-haiku-4-5-20251001-v1:0";
 
 interface ClaudeTextContent {
   type: "text";
