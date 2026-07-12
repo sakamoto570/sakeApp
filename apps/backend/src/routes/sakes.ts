@@ -205,7 +205,15 @@ export const sakeRoutes: FastifyPluginAsync = async (app) => {
         request.log.error(
           {
             sakeId,
-            error,
+            err: error,
+            errorName: error instanceof Error ? error.name : undefined,
+            errorMessage: error instanceof Error ? error.message : undefined,
+            responsePreview:
+              error instanceof Error &&
+              "responsePreview" in error &&
+              typeof error.responsePreview === "string"
+                ? error.responsePreview
+                : undefined,
           },
           "Failed to generate recommendation reasons",
         );

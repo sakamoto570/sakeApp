@@ -39,6 +39,16 @@ const PROHIBITED_REASON_PREFIXES = [
   /^こちらは[、,\s]*/,
   /^推薦候補は[、,\s]*/,
 ];
+const PROHIBITED_REASON_PREFIX_PATTERNS = [
+  /^\u3053\u306e\u65e5\u672c\u9152\u306f[\u3001\u3002\s]*/u,
+  /^\u3053\u306e\u9298\u67c4\u306f[\u3001\u3002\s]*/u,
+  /^\u3053\u306e\u5019\u88dc\u306f[\u3001\u3002\s]*/u,
+  /^\u3053\u306e\u304a\u9152\u306f[\u3001\u3002\s]*/u,
+  /^\u3053\u3061\u3089\u306e\u65e5\u672c\u9152\u306f[\u3001\u3002\s]*/u,
+  /^\u3053\u3061\u3089\u306e\u9298\u67c4\u306f[\u3001\u3002\s]*/u,
+  /^\u3053\u3061\u3089\u306f[\u3001\u3002\s]*/u,
+  /^\u63a8\u85a6\u5019\u88dc\u306f[\u3001\u3002\s]*/u,
+];
 const RAW_AXIS_PATTERNS: Array<[RegExp, string]> = FLAVOR_AXES.map((axis) => [
   new RegExp(`\\[?${axis}\\]?`, "gi"),
   FLAVOR_AXIS_LABELS[axis],
@@ -54,6 +64,16 @@ const FOCUS_HINTS = [
 interface RecommendationReasonResponseItem {
   sakeId: string;
   reason: string;
+}
+
+class RecommendationReasonParseError extends Error {
+  constructor(
+    message: string,
+    readonly responsePreview: string,
+  ) {
+    super(message);
+    this.name = "RecommendationReasonParseError";
+  }
 }
 
 function isRecommendationReasonResponseItem(
@@ -75,22 +95,66 @@ function isRecommendationReasonResponseItem(
 function parseReasonResponse(
   responseText: string,
 ): RecommendationReasonResponseItem[] {
-  const parsed: unknown = JSON.parse(responseText);
+  const normalizedResponseText = responseText.trim();
+  const jsonText =
+    normalizedResponseText.startsWith("[") &&
+    normalizedResponseText.endsWith("]")
+      ? normalizedResponseText
+      : extractJsonArrayText(normalizedResponseText);
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch (error) {
+    throw new RecommendationReasonParseError(
+      error instanceof Error
+        ? `Failed to parse recommendation reason JSON: ${error.message}`
+        : "Failed to parse recommendation reason JSON",
+      normalizedResponseText.slice(0, 500),
+    );
+  }
 
   if (!Array.isArray(parsed)) {
-    throw new Error("Recommendation reason response must be an array");
+    throw new RecommendationReasonParseError(
+      "Recommendation reason response must be an array",
+      normalizedResponseText.slice(0, 500),
+    );
   }
 
   if (!parsed.every(isRecommendationReasonResponseItem)) {
-    throw new Error("Recommendation reason response item is invalid");
+    throw new RecommendationReasonParseError(
+      "Recommendation reason response item is invalid",
+      normalizedResponseText.slice(0, 500),
+    );
   }
 
   return parsed;
 }
 
+function extractJsonArrayText(responseText: string): string {
+  const firstBracketIndex = responseText.indexOf("[");
+  const lastBracketIndex = responseText.lastIndexOf("]");
+
+  if (
+    firstBracketIndex === -1 ||
+    lastBracketIndex === -1 ||
+    lastBracketIndex <= firstBracketIndex
+  ) {
+    throw new RecommendationReasonParseError(
+      "Recommendation reason response did not contain a JSON array",
+      responseText.slice(0, 500),
+    );
+  }
+
+  return responseText.slice(firstBracketIndex, lastBracketIndex + 1);
+}
+
 function normalizeRecommendationReason(reason: string): string {
   const trimmedReason = reason.trim();
-  const withoutPrefix = PROHIBITED_REASON_PREFIXES.reduce(
+  const withoutPrefix = [
+    ...PROHIBITED_REASON_PREFIXES,
+    ...PROHIBITED_REASON_PREFIX_PATTERNS,
+  ].reduce(
     (currentReason, prefixPattern) => currentReason.replace(prefixPattern, ""),
     trimmedReason,
   ).trim();
