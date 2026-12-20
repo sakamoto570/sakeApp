@@ -3,38 +3,27 @@ import {
   InvokeModelCommand,
 } from "@aws-sdk/client-bedrock-runtime";
 
-const DEFAULT_MODEL_ID = "jp.anthropic.claude-haiku-4-5-20251001-v1:0";
+const DEFAULT_MODEL_ID = "openai.gpt-oss-20b-1:0";
 
-interface ClaudeTextContent {
-  type: "text";
-  text: string;
-}
-
-interface ClaudeResponse {
-  content?: ClaudeTextContent[];
+interface OpenAIResponse {
+  choices?: Array<{
+    message?: {
+      content?: string;
+    };
+  }>;
 }
 
 export interface BedrockTextClient {
   generateText(prompt: string): Promise<string>;
 }
 
-function isClaudeTextContent(value: unknown): value is ClaudeTextContent {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-
-  const content = value as Record<string, unknown>;
-
-  return content.type === "text" && typeof content.text === "string";
-}
-
-function parseClaudeTextResponse(value: unknown): string {
+function parseOpenAIResponse(value: unknown): string {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("Bedrock response body is invalid");
   }
 
-  const response = value as ClaudeResponse;
-  const text = response.content?.find(isClaudeTextContent)?.text;
+  const response = value as OpenAIResponse;
+  const text = response.choices?.[0]?.message?.content;
 
   if (!text) {
     throw new Error("Bedrock response text is missing");
@@ -43,7 +32,7 @@ function parseClaudeTextResponse(value: unknown): string {
   return text;
 }
 
-export class BedrockClaudeClient implements BedrockTextClient {
+export class BedrockOpenAIClient implements BedrockTextClient {
   constructor(
     private readonly client = new BedrockRuntimeClient({}),
     private readonly modelId =
@@ -52,20 +41,15 @@ export class BedrockClaudeClient implements BedrockTextClient {
 
   async generateText(prompt: string): Promise<string> {
     const body = {
-      anthropic_version: "bedrock-2023-05-31",
-      max_tokens: 1200,
-      temperature: 0.4,
       messages: [
         {
           role: "user",
-          content: [
-            {
-              type: "text",
-              text: prompt,
-            },
-          ],
+          content: prompt,
         },
       ],
+      max_completion_tokens: 1200,
+      temperature: 0.4,
+      stream: false,
     };
 
     const result = await this.client.send(
@@ -80,6 +64,6 @@ export class BedrockClaudeClient implements BedrockTextClient {
     const responseBody = new TextDecoder().decode(result.body);
     const parsedBody: unknown = JSON.parse(responseBody);
 
-    return parseClaudeTextResponse(parsedBody);
+    return parseOpenAIResponse(parsedBody);
   }
 }

@@ -4,7 +4,7 @@ import type {
 } from "@sake-app/shared";
 
 import {
-  BedrockClaudeClient,
+  BedrockOpenAIClient,
   type BedrockTextClient,
 } from "../clients/bedrockClient";
 import {
@@ -234,7 +234,7 @@ function buildReasonCandidate(
 export class RecommendationReasonService {
   constructor(
     private readonly bedrockClient: BedrockTextClient =
-      new BedrockClaudeClient(),
+      new BedrockOpenAIClient(),
   ) {}
 
   async addReasons(
